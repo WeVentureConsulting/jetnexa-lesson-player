@@ -88,9 +88,9 @@ export function shuffleItems<T>(items: T[]): T[] {
   return copy;
 }
 
-const html = (value?: string) => ({ __html: value ?? '' });
+const html = (value?: string) => ({ __html: stripJami(value ?? '') });
 const plainText = (value?: string) =>
-  (value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  stripJami(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const filename = (key: string) => decodeURIComponent(key.split('/').pop() ?? key);
 
 function mediaUrl(key: string | undefined, assets: AssetMap) {
