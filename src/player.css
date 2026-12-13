@@ -313,57 +313,141 @@ html, body, #root {
   font-weight: 700;
 }
 
-/* Standardized Gold Completion Slide */
-.l2-gold-completion {
+/* Standardized Gold Completion Slide (cover-matched layout, no checkmark, compact Restart button) */
+.l2-gold-completion,
+.tbm-root .l2-gold-completion,
+.da62-root .l2-gold-completion {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  text-align: left !important;
+  background: linear-gradient(115deg, hsl(204 36% 17%), hsl(212 42% 9%) 66%, hsl(177 42% 16%)) !important;
+  color: #f6f5f3 !important;
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+}
+
+.l2-gold-completion::before {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 49.8%, hsl(174 58% 54% / 0.12) 50%, transparent 50.2%),
+    linear-gradient(0deg, transparent 49.8%, hsl(174 58% 54% / 0.12) 50%, transparent 50.2%);
+  background-size: 42px 42px;
+  content: "";
+  opacity: 0.35;
+  mask-image: linear-gradient(90deg, transparent, black);
+  pointer-events: none;
+}
+
+.l2-gold-completion-scrim {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  height: 100%;
-  width: 100%;
-  padding: 32px 24px;
-  text-align: center;
-  background: hsl(30 22% 98%);
-  font-family: var(--app-font-sans, "Inter", sans-serif);
+  justify-content: flex-end;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: clamp(25px, 7vw, 76px);
+  background: linear-gradient(180deg, transparent 10%, rgba(0, 0, 0, 0.05) 35%, rgba(0, 0, 0, 0.92) 100%);
+  pointer-events: none;
 }
 
-.l2-gold-completion-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  background: hsl(169 48% 90%);
-  color: hsl(174 55% 24%);
-  font-size: 24px;
-  font-weight: 700;
+.l2-gold-completion-logo {
+  width: clamp(92px, 14vw, 145px);
+  height: clamp(38px, 5vw, 55px);
+  object-fit: contain;
+  object-position: left center;
+  margin-bottom: clamp(3px, 0.7vw, 8px);
 }
 
-.l2-gold-completion h2 {
-  margin: 0;
-  font-family: var(--app-font-sans, "Inter", sans-serif);
-  font-size: clamp(20px, 2.2vw, 26px);
-  font-weight: 700;
-  line-height: 1.2;
-  color: hsl(9 19% 12%);
+.l2-gold-completion-kicker {
+  font-family: var(--app-font-mono, "Space Mono", monospace) !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.18em !important;
+  color: hsl(171 60% 57%) !important;
 }
 
-.l2-gold-completion-restart {
-  padding: 10px 24px;
-  border-radius: 999px;
-  border: 0;
-  background: hsl(174 55% 24%);
-  color: #ffffff;
-  font-family: var(--app-font-sans, "Inter", sans-serif);
-  font-size: 14.5px;
-  font-weight: 600;
-  cursor: pointer;
+.l2-gold-completion h2,
+.tbm-root .l2-gold-completion h2,
+.da62-root .l2-gold-completion h2 {
+  margin: clamp(5px, 1vw, 13px) 0 0 !important;
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-size: clamp(21px, 3.6vw, 38px) !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.04em !important;
+  color: #f6f5f3 !important;
+  text-align: left !important;
+  max-width: min(100%, 24ch);
 }
 
-.l2-gold-completion-restart:hover {
-  background: hsl(174 55% 20%);
+.l2-gold-completion .l2-gold-completion-restart,
+.l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart,
+.tbm-root .l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart,
+.da62-root .l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart {
+  position: absolute !important;
+  z-index: 5 !important;
+  right: 15px !important;
+  bottom: 15px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 16px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: hsl(174 55% 24%) !important;
+  color: #ffffff !important;
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.l2-gold-completion .l2-gold-completion-restart:hover,
+.l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart:hover {
+  background: hsl(174 55% 20%) !important;
+}
+
+@media (max-width: 650px) {
+  .l2-gold-completion-scrim {
+    padding: 24px 18px 76px !important;
+  }
+  .l2-gold-completion h2,
+  .tbm-root .l2-gold-completion h2,
+  .da62-root .l2-gold-completion h2 {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+  .l2-gold-completion .l2-gold-completion-restart,
+  .l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart {
+    right: 18px !important;
+    bottom: 18px !important;
+  }
+}
+
+@media (max-height: 480px) {
+  .l2-gold-completion-scrim {
+    padding: 14px 28px 60px !important;
+  }
+  .l2-gold-completion h2,
+  .tbm-root .l2-gold-completion h2,
+  .da62-root .l2-gold-completion h2 {
+    font-size: 24px !important;
+  }
 }
 
 /* ==========================================================================
