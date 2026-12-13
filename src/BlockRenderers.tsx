@@ -1,11 +1,25 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import AccordionPopout from './AccordionPopout';
 import GoldAudioBar from './GoldAudioBar';
+import { useAudioExcerpt } from './useAudioExcerpt';
 
 export type SourceBlock = Record<string, any>;
 export type AssetMap = Record<string, string>;
+export type PopoutAudioConfig = {
+  hasButtonClip: (id: string) => boolean;
+  isButtonCompleted?: (id: string) => boolean;
+  renderAudio: (opts: {
+    id: string;
+    title: string;
+    completed: boolean;
+    onComplete: () => void;
+    onUnavailable: () => void;
+  }) => ReactNode;
+  completedIds?: Set<string>;
+  onPopoutOpenChange?: (open: boolean) => void;
+};
 
 export function shuffleItems<T>(items: T[]): T[] {
   const copy = [...items];
@@ -49,20 +63,43 @@ function longestFeedback(question: SourceBlock) {
 }
 
 function TextBlock({ block }: { block: SourceBlock }) {
-  const item = block.items?.[0] ?? {};
-  const heading = item.heading ?? item.title;
-  const body = item.paragraph ?? item.description;
-  const isImpact = block.variant === 'heading' || block.variant === 'subheading' || block.variant === 'statement';
+  const note = block.family === 'impact' && block.variant === 'note';
+  const impact = !note && (block.family === 'impact' || block.variant === 'b' || block.variant === 'heading' || block.variant === 'subheading' || block.variant === 'statement');
   return (
-    <section className={`l2-block l2-text${isImpact ? ' l2-text--impact' : ''}`}>
-      {heading && <h2 className="l2-heading" dangerouslySetInnerHTML={html(heading)} />}
-      {body && <div className="l2-body-html" dangerouslySetInnerHTML={html(body)} />}
+    <section className={`l2-block ${impact ? 'l2-impact' : 'l2-text'}${note ? ' l2-note' : ''}`} data-testid={`content-block-${block.id}`}>
+      {(block.items ?? []).map((item: SourceBlock, index: number) => (
+        <div key={item.id ?? index}>
+          {item.heading && <div dangerouslySetInnerHTML={html(item.heading)} />}
+          {item.paragraph && <div dangerouslySetInnerHTML={html(item.paragraph)} />}
+          {!item.heading && !item.paragraph && item.title && <h2 className="l2-heading" dangerouslySetInnerHTML={html(item.title)} />}
+          {!item.paragraph && item.description && <div className="l2-body-html" dangerouslySetInnerHTML={html(item.description)} />}
+        </div>
+      ))}
     </section>
   );
 }
 
 function ListBlock({ block, measure }: { block: SourceBlock; measure?: boolean }) {
   const items = block.items ?? [];
+  const definitionLabels = items.map((item: SourceBlock) =>
+    item.paragraph?.match(/<strong>\s*(WARNING|CAUTION|NOTE)\s*<\/strong>/i)?.[1]?.toUpperCase()
+  );
+  if (definitionLabels.join('|') === 'WARNING|CAUTION|NOTE') {
+    return (
+      <Accordion
+        block={{
+          ...block,
+          items: items.map((item: SourceBlock, index: number) => ({
+            ...item,
+            title: `${definitionLabels[index]}:`,
+            description: item.paragraph?.replace(/<strong>\s*(WARNING|CAUTION|NOTE)\s*<\/strong>\s*:\s*(?:&nbsp;)?/i, '') ?? '',
+          })),
+        }}
+        className="l2-definition-accordion"
+        measure={measure}
+      />
+    );
+  }
   const hasDefinitions = items.some((entry: SourceBlock) => entry.title && (entry.paragraph || entry.description));
   if (hasDefinitions) {
     return (
@@ -81,39 +118,51 @@ function ListBlock({ block, measure }: { block: SourceBlock; measure?: boolean }
     );
   }
   return (
-    <section className="l2-block l2-list">
-      <ul className="l2-list-items">
-        {items.map((item: SourceBlock, index: number) => (
-          <li className="l2-list-item" key={item.id ?? index} dangerouslySetInnerHTML={html(item.paragraph ?? item.description ?? item.title)} />
-        ))}
-      </ul>
-    </section>
+    <ol className="l2-block l2-list" data-testid={`content-list-${block.id}`}>
+      {items.map((item: SourceBlock, index: number) => (
+        <li className="l2-list-item" key={item.id ?? index} data-testid={`list-item-${item.id ?? index}`}>
+          <span className="l2-list-number" aria-label={`Item ${item.number ?? index + 1}`}>{item.number ?? index + 1}</span>
+          <div dangerouslySetInnerHTML={html(item.paragraph ?? item.description ?? item.title)} />
+        </li>
+      ))}
+    </ol>
   );
 }
 
 function ImageBlock({ block, assets }: { block: SourceBlock; assets: AssetMap }) {
-  const item = block.items?.[0] ?? {};
-  const media = item.media?.image ?? item.media;
-  const src = mediaUrl(media?.key ?? media?.url ?? item.src, assets);
+  const item = block.items?.[0];
+  const image = item?.media?.image ?? item?.image ?? item?.media;
+  const key = image?.useCrushedKey && image?.crushedKey ? image.crushedKey : image?.key ?? image?.url ?? image?.originalUrl ?? item?.src;
   const [zoomed, setZoomed] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [usingOriginal, setUsingOriginal] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
-  if (!src) return null;
+  if (!key) return null;
+  const fallback = image?.originalUrl && image.originalUrl !== key ? mediaUrl(image.originalUrl, assets) : '';
+  const src = usingOriginal && fallback ? fallback : mediaUrl(key, assets);
+  const imageError = () => {
+    if (fallback && !usingOriginal) setUsingOriginal(true);
+    else setFailed(true);
+  };
+  const caption = plainText(item?.alt ?? item?.caption);
   return (
-    <figure className="l2-block l2-image">
+    <figure className="l2-block" data-testid={`content-image-${block.id}`}>
       <button
         ref={btnRef}
         className="l2-image-button"
         type="button"
+        disabled={block.settings?.zoomOnClick === false}
         onClick={() => block.settings?.zoomOnClick !== false && setZoomed(true)}
-        aria-label="Open image"
+        aria-label={caption ? `Zoom image: ${caption}` : 'Zoom image'}
       >
-        <img src={src} alt={plainText(item.alt ?? item.caption)} loading="lazy" />
+        <img className="l2-image" src={src} width={image?.dimensions?.originalWidth ?? 1680} height={image?.dimensions?.originalHeight ?? 420} alt={caption} onError={imageError} loading="lazy" />
       </button>
-      {item.caption && <figcaption className="l2-caption" dangerouslySetInnerHTML={html(item.caption)} />}
+      {item?.caption && <figcaption className="l2-image-gallery-caption" dangerouslySetInnerHTML={html(item.caption)} />}
+      {failed && <p className="l2-media-error" role="alert">Image unavailable.</p>}
       {zoomed &&
         createPortal(
           <button className="l2-image-zoom" type="button" onClick={() => setZoomed(false)} aria-label="Close image">
-            <img src={src} alt={plainText(item.alt ?? item.caption)} />
+            <img src={src} alt={caption || 'Expanded image'} onError={imageError} />
           </button>,
           btnRef.current?.closest('dialog') ?? document.body
         )}
@@ -123,11 +172,13 @@ function ImageBlock({ block, assets }: { block: SourceBlock; assets: AssetMap })
 
 function ImageGallery({ block, assets }: { block: SourceBlock; assets: AssetMap }) {
   return (
-    <div className="l2-block l2-gallery">
+    <section className="l2-block l2-image-gallery" data-testid={`content-gallery-${block.id}`}>
       {(block.items ?? []).map((item: SourceBlock, index: number) => (
-        <ImageBlock key={item.id ?? index} block={{ ...block, items: [item] }} assets={assets} />
+        <div className="l2-image-gallery-item" key={item.id ?? index}>
+          <ImageBlock block={{ ...block, items: [item] }} assets={assets} />
+        </div>
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -151,13 +202,25 @@ function Multimedia({
   const [failed, setFailed] = useState(false);
   const [captionsEnabled, setCaptionsEnabled] = useState(false);
   const [usingAlternate, setUsingAlternate] = useState(false);
-  if (!key) return null;
-  const primarySource = mediaUrl(key, assets);
+  const primarySource = key ? mediaUrl(key, assets) : '';
   const alternateSource = media?.url && media.url !== key ? mediaUrl(media.url, assets) : '';
   const source = usingAlternate && alternateSource ? alternateSource : primarySource;
+  const excerpt = !isVideo && !measure ? media?.excerpt : undefined;
+  const playback = useAudioExcerpt(source, excerpt);
+  const onUnavailableRef = useRef<(() => void) | undefined>(block.onAudioUnavailable);
+  onUnavailableRef.current = block.onAudioUnavailable;
+
+  useEffect(() => {
+    if (!isVideo && playback.error) onUnavailableRef.current?.();
+  }, [isVideo, playback.error]);
+
+  if (!key) return null;
   const mediaError = () => {
     if (alternateSource && !usingAlternate) setUsingAlternate(true);
-    else setFailed(true);
+    else {
+      setFailed(true);
+      if (!isVideo) onUnavailableRef.current?.();
+    }
   };
   if (isVideo) {
     return (
@@ -184,12 +247,79 @@ function Multimedia({
       </section>
     );
   }
+  const completed = Boolean(block.audioCompleted || voUnlocked);
+  const handleComplete = () => {
+    block.onAudioComplete?.();
+    onVoComplete?.(block.id);
+  };
   return (
     <section className="l2-block l2-audio">
-      <GoldAudioBar source={source} blockId={block.id} measure={measure} voUnlocked={voUnlocked} onVoComplete={onVoComplete} onError={mediaError} />
-      {failed && <p className="l2-media-error" role="alert">Audio unavailable.</p>}
+      <GoldAudioBar
+        source={playback.url}
+        blockId={block.id}
+        measure={measure}
+        voUnlocked={completed}
+        autoStartDelayMs={block.audioAutoStartDelayMs ?? 1000}
+        pausedByPopout={Boolean(block.audioPausedByPopout)}
+        ariaLabel={block.audioAriaLabel ?? 'Narration for this slide'}
+        ariaBusy={Boolean(excerpt && !playback.url && !playback.error)}
+        onVoComplete={handleComplete}
+        onError={excerpt ? () => { setFailed(true); onUnavailableRef.current?.(); } : mediaError}
+      />
+      {(failed || playback.error) && <p className="l2-media-error" role="alert">{playback.error ?? 'Audio unavailable.'}</p>}
     </section>
   );
+}
+
+/**
+ * Locked Gold Standard Single-Button Pop-Out Hook:
+ * Clicking one button opens a modal with ONLY that button's title, its dedicated audio bar, and its content.
+ */
+function usePopoutState(
+  blockId: string,
+  items: SourceBlock[],
+  measure: boolean,
+  onVisited?: (id: string) => void,
+  popoutAudio?: PopoutAudioConfig
+) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [visited, setVisited] = useState<string[]>([]);
+  const hasPopoutAudio = Boolean(popoutAudio && !measure);
+  const onPopoutOpenChangeRef = useRef(popoutAudio?.onPopoutOpenChange);
+  onPopoutOpenChangeRef.current = popoutAudio?.onPopoutOpenChange;
+
+  const isCompleted = (id: string) =>
+    popoutAudio?.isButtonCompleted
+      ? popoutAudio.isButtonCompleted(id)
+      : visited.includes(id) || Boolean(popoutAudio?.completedIds?.has(id));
+
+  const completeButton = (id: string) => {
+    setVisited((current) => (current.includes(id) ? current : [...current, id]));
+    onVisited?.(id);
+  };
+
+  useEffect(() => {
+    if (!hasPopoutAudio) return;
+    onPopoutOpenChangeRef.current?.(openId !== null);
+  }, [openId, hasPopoutAudio]);
+
+  useEffect(() => {
+    if (!hasPopoutAudio) return;
+    return () => { onPopoutOpenChangeRef.current?.(false); };
+  }, [hasPopoutAudio]);
+
+  const openButton = (id: string) => {
+    setOpenId(id);
+    const hasClip = Boolean(hasPopoutAudio && popoutAudio?.hasButtonClip(id));
+    if (!hasClip && !visited.includes(id)) {
+      completeButton(id);
+    }
+  };
+
+  const selected = items.find((item: SourceBlock, index: number) => (item.id ?? `${blockId}-${index}`) === openId) ?? null;
+  const allComplete = items.every((item: SourceBlock, index: number) => isCompleted(item.id ?? `${blockId}-${index}`));
+
+  return { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete };
 }
 
 function Accordion({
@@ -198,34 +328,28 @@ function Accordion({
   className = '',
   assets = {},
   measure = false,
+  popoutAudio,
 }: {
   block: SourceBlock;
   onVisited?: (id: string) => void;
   className?: string;
   assets?: AssetMap;
   measure?: boolean;
+  popoutAudio?: PopoutAudioConfig;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const [visited, setVisited] = useState<string[]>([]);
   const items = block.items ?? [];
-  const toggle = (id: string) => {
-    const next = open === id ? null : id;
-    setOpen(next);
-    if (next && !visited.includes(id)) {
-      setVisited((current) => [...current, id]);
-      onVisited?.(id);
-    }
-  };
-  const selected = items.find((item: SourceBlock, index: number) => (item.id ?? `${block.id}-${index}`) === open);
+  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete } =
+    usePopoutState(block.id, items, measure, onVisited, popoutAudio);
+
   return (
     <section
-      className={`l2-block l2-accordion tbm-popout-tabs ${items.length >= 4 ? 'tbm-popout-tabs--columns' : ''} ${className}`}
+      className={`l2-block l2-accordion ${className}${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`accordion-${block.id}`}
-      data-complete={visited.length === items.length}
+      data-complete={allComplete}
     >
       {items.map((item: SourceBlock, index: number) => {
         const id = item.id ?? `${block.id}-${index}`;
-        const expanded = open === id;
+        const expanded = openId === id;
         return (
           <div className="l2-accordion-item" key={id}>
             <button
@@ -233,7 +357,7 @@ function Accordion({
               className="l2-accordion-trigger"
               aria-haspopup="dialog"
               aria-expanded={expanded}
-              onClick={() => toggle(id)}
+              onClick={() => openButton(id)}
               data-testid={`accordion-toggle-${id}`}
             >
               <span dangerouslySetInnerHTML={html(item.title)} />
@@ -242,14 +366,24 @@ function Accordion({
           </div>
         );
       })}
-      {!measure && selected && (
-        <AccordionPopout title={selected.title ?? ''} onClose={() => setOpen(null)}>
+      {!measure && selected && openId && (
+        <AccordionPopout title={selected.title ?? ''} onClose={() => setOpenId(null)}>
+          {hasPopoutAudio && popoutAudio?.hasButtonClip(openId) ? (
+            <div className="tbm-popout-audio" key={`audio-${openId}`} data-testid={`popout-audio-${openId}`}>
+              {popoutAudio.renderAudio({
+                id: openId,
+                title: plainText(selected.title),
+                completed: isCompleted(openId),
+                onComplete: () => completeButton(openId),
+                onUnavailable: () => undefined,
+              })}
+            </div>
+          ) : selected.media?.audio ? (
+            <section className="l2-block l2-audio">
+              <GoldAudioBar source={mediaUrl(selected.media.audio.key ?? selected.media.audio.url, assets)} blockId={`${block.id}-${openId}`} />
+            </section>
+          ) : null}
           <div className="l2-accordion-panel">
-            {selected.media?.audio && (
-              <section className="l2-block l2-audio">
-                <GoldAudioBar source={mediaUrl(selected.media.audio.key ?? selected.media.audio.url, assets)} blockId={`${block.id}-${selected.id}`} />
-              </section>
-            )}
             <div dangerouslySetInnerHTML={html(selected.description ?? selected.paragraph)} />
             {selected.media?.image && <ImageBlock block={{ ...block, items: [selected] }} assets={assets} />}
           </div>
@@ -259,33 +393,225 @@ function Accordion({
   );
 }
 
-function Flashcards({ block, onVisited }: { block: SourceBlock; onVisited: (id: string) => void }) {
-  const [revealed, setRevealed] = useState<string[]>([]);
-  const [visited, setVisited] = useState<string[]>([]);
+function SourceTabs({
+  block,
+  onVisited,
+  assets = {},
+  measure = false,
+  popoutAudio,
+}: {
+  block: SourceBlock;
+  onVisited?: (id: string) => void;
+  assets?: AssetMap;
+  measure?: boolean;
+  popoutAudio?: PopoutAudioConfig;
+}) {
+  return <Accordion block={block} onVisited={onVisited} className="l2-source-tabs" assets={assets} measure={measure} popoutAudio={popoutAudio} />;
+}
+
+function SourceSteps({
+  block,
+  onVisited,
+  assets = {},
+  measure = false,
+  popoutAudio,
+}: {
+  block: SourceBlock;
+  onVisited?: (id: string) => void;
+  assets?: AssetMap;
+  measure?: boolean;
+  popoutAudio?: PopoutAudioConfig;
+}) {
+  const items = (block.items ?? []).filter((item: SourceBlock) => !item.isHidden);
+  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete } =
+    usePopoutState(block.id, items, measure, onVisited, popoutAudio);
+
   return (
-    <section className="l2-block l2-flashcards" data-testid={`flashcards-${block.id}`} data-complete={visited.length === (block.items?.length ?? 0)}>
-      {(block.items ?? []).map((item: SourceBlock, index: number) => {
+    <section
+      className={`l2-block l2-steps${measure ? ' l2-interaction-measure' : ''}`}
+      data-testid={`steps-${block.id}`}
+      data-complete={allComplete}
+    >
+      {items.map((item: SourceBlock, index: number) => {
+        const id = item.id ?? `${block.id}-${index}`;
+        const expanded = openId === id;
+        const label = item.title || item.date || `Step ${index + 1}`;
+        return (
+          <div className="l2-accordion-item" key={id}>
+            <button
+              type="button"
+              className="l2-accordion-trigger"
+              aria-haspopup="dialog"
+              aria-expanded={expanded}
+              onClick={() => openButton(id)}
+              data-testid={`step-toggle-${id}`}
+            >
+              <span dangerouslySetInnerHTML={html(label)} />
+              <span aria-hidden="true">{expanded ? <ChevronUp size={19} /> : <ChevronDown size={19} />}</span>
+            </button>
+          </div>
+        );
+      })}
+      {!measure && selected && openId && (
+        <AccordionPopout title={selected.title || selected.date || ''} onClose={() => setOpenId(null)}>
+          {hasPopoutAudio && popoutAudio?.hasButtonClip(openId) ? (
+            <div className="tbm-popout-audio" key={`audio-${openId}`} data-testid={`popout-audio-${openId}`}>
+              {popoutAudio.renderAudio({
+                id: openId,
+                title: plainText(selected.title || selected.date),
+                completed: isCompleted(openId),
+                onComplete: () => completeButton(openId),
+                onUnavailable: () => undefined,
+              })}
+            </div>
+          ) : selected.media?.audio ? (
+            <section className="l2-block l2-audio">
+              <GoldAudioBar source={mediaUrl(selected.media.audio.key ?? selected.media.audio.url, assets)} blockId={`${block.id}-${openId}`} />
+            </section>
+          ) : null}
+          <div className="l2-accordion-panel">
+            {selected.media?.image && <ImageBlock block={{ ...block, items: [selected] }} assets={assets} />}
+            {Boolean(plainText(selected.description)) && <div dangerouslySetInnerHTML={html(selected.description)} />}
+          </div>
+        </AccordionPopout>
+      )}
+    </section>
+  );
+}
+
+function Flashcards({
+  block,
+  onVisited,
+  assets = {},
+  measure = false,
+  popoutAudio,
+}: {
+  block: SourceBlock;
+  onVisited: (id: string) => void;
+  assets?: AssetMap;
+  measure?: boolean;
+  popoutAudio?: PopoutAudioConfig;
+}) {
+  const [revealed, setRevealed] = useState<string[]>([]);
+  const items = block.items ?? [];
+  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete } =
+    usePopoutState(block.id, items, measure, onVisited, popoutAudio);
+
+  return (
+    <section
+      className={`l2-block l2-flashcards${block.groupedCards ? ' l2-flashcards--grouped' : ''}`}
+      data-testid={`flashcards-${block.id}`}
+      data-complete={allComplete}
+    >
+      {items.map((item: SourceBlock, index: number) => {
         const id = item.id ?? `${block.id}-${index}`;
         const shown = revealed.includes(id);
-        const copy = shown ? item.back?.description : item.front?.description;
-        return (
+        const front = item.front?.description ?? item.description ?? item.title ?? '';
+        const back = item.back?.description ?? item.description ?? item.title ?? '';
+        const hasClip = Boolean((hasPopoutAudio && popoutAudio?.hasButtonClip(id)) || item.media?.audio);
+        const detailed = hasClip || plainText(back).length > 120 || /<(?:ul|ol|table)\b/i.test(back);
+        const cardClass = `l2-flashcard${item.wideCard ? ' l2-flashcard--wide' : ''}`;
+        const onClick = () => {
+          if (detailed) {
+            openButton(id);
+          } else {
+            setRevealed((cur) => (cur.includes(id) ? cur.filter((e) => e !== id) : [...cur, id]));
+            if (!isCompleted(id)) completeButton(id);
+          }
+        };
+        return measure ? (
+          <button className={cardClass} type="button" key={id} aria-pressed={shown} onClick={onClick} data-testid={`flashcard-${id}`}>
+            <div className="l2-flashcard-measure-face" dangerouslySetInnerHTML={html(front)} />
+            {!detailed && <div className="l2-flashcard-measure-face" dangerouslySetInnerHTML={html(back)} />}
+          </button>
+        ) : (
           <button
-            className="l2-flashcard"
+            className={cardClass}
             type="button"
             key={id}
-            aria-pressed={shown}
-            onClick={() => {
-              setRevealed((cur) => (cur.includes(id) ? cur.filter((e) => e !== id) : [...cur, id]));
-              if (!visited.includes(id)) {
-                setVisited((cur) => [...cur, id]);
-                onVisited(id);
-              }
-            }}
+            aria-pressed={detailed ? undefined : shown}
+            aria-haspopup={detailed ? 'dialog' : undefined}
+            onClick={onClick}
             data-testid={`flashcard-${id}`}
-            dangerouslySetInnerHTML={html(copy ?? item.description ?? item.title)}
+            dangerouslySetInnerHTML={html(shown ? back : front)}
           />
         );
       })}
+      {!measure && selected && openId && (
+        <AccordionPopout title={selected.front?.description ?? selected.title ?? ''} onClose={() => setOpenId(null)}>
+          {hasPopoutAudio && popoutAudio?.hasButtonClip(openId) ? (
+            <div className="tbm-popout-audio" key={`audio-${openId}`} data-testid={`popout-audio-${openId}`}>
+              {popoutAudio.renderAudio({
+                id: openId,
+                title: plainText(selected.front?.description ?? selected.title),
+                completed: isCompleted(openId),
+                onComplete: () => completeButton(openId),
+                onUnavailable: () => undefined,
+              })}
+            </div>
+          ) : selected.media?.audio ? (
+            <section className="l2-block l2-audio">
+              <GoldAudioBar source={mediaUrl(selected.media.audio.key ?? selected.media.audio.url, assets)} blockId={`${block.id}-${openId}`} />
+            </section>
+          ) : null}
+          <div className="l2-accordion-panel" dangerouslySetInnerHTML={html(selected.back?.description ?? selected.description)} />
+        </AccordionPopout>
+      )}
+    </section>
+  );
+}
+
+function SortingActivity({ block, onComplete, measure = false }: { block: SourceBlock; onComplete: (id: string) => void; measure?: boolean }) {
+  const rawItems: SourceBlock[] = block.items ?? [];
+  const items = useMemo(() => (measure || rawItems.length < 2 ? rawItems : shuffleItems(rawItems)), [block.id, measure]);
+  const piles = block.piles ?? [];
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState('');
+  const [correct, setCorrect] = useState(false);
+  const retry = () => { setAssignments({}); setFeedback(''); setCorrect(false); };
+  const check = () => {
+    const isCorrect = items.length > 0 && items.every((item: SourceBlock) => assignments[item.id] === String(item.pileId));
+    setCorrect(isCorrect);
+    setFeedback(formatKcFeedback(isCorrect ? 'All items are grouped correctly.' : 'Some items are in a different group. Review your selections and try again.', isCorrect));
+    if (isCorrect) items.forEach((item: SourceBlock) => onComplete(item.id));
+  };
+  return (
+    <section className="l2-block l2-sort-activity" data-testid={`sorting-${block.id}`} data-complete={correct}>
+      <ol className="l2-block l2-list">
+        {items.map((item: SourceBlock, index: number) => (
+          <li className="l2-list-item l2-sort-item" key={item.id ?? index}>
+            <span className="l2-list-number" aria-label={`Item ${index + 1}`}>{index + 1}</span>
+            <div className="l2-sort-content">
+              <div dangerouslySetInnerHTML={html(item.title)} />
+              <select
+                className="l2-match-select"
+                aria-label={`Group for ${plainText(item.title)}`}
+                value={assignments[item.id] ?? ''}
+                disabled={correct}
+                onChange={(event) => {
+                  setAssignments((current) => ({ ...current, [item.id]: event.target.value }));
+                  setFeedback('');
+                }}
+              >
+                <option value="">Select a group</option>
+                {piles.map((pile: SourceBlock) => <option key={pile.id} value={String(pile.id)}>{pile.title}</option>)}
+              </select>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="l2-check-actions">
+        <button type="button" className="l2-btn" disabled={correct || items.some((item: SourceBlock) => !assignments[item.id])} onClick={check} data-testid={`check-sorting-${block.id}`}>
+          Submit
+        </button>
+        {feedback && !correct && (
+          <button type="button" className="l2-btn l2-btn--secondary" onClick={retry} data-testid={`retry-sorting-${block.id}`}>
+            <RotateCcw size={13} />
+            Retry
+          </button>
+        )}
+      </div>
+      {feedback && <p className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} data-correct={correct} role="status">{feedback}</p>}
     </section>
   );
 }
@@ -321,11 +647,7 @@ function MultipleChoiceCheck({
     setFeedback(formatKcFeedback(useSourceFeedbackMode ? sourceFeedback : answer.feedback ?? sourceFeedback, isCorrect));
     if (isCorrect) onComplete?.(block.id);
   };
-  const retry = () => {
-    setSelected('');
-    setFeedback('');
-    setCorrect(false);
-  };
+  const retry = () => { setSelected(''); setFeedback(''); setCorrect(false); };
 
   return (
     <section className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
@@ -339,11 +661,7 @@ function MultipleChoiceCheck({
               value={answer.id}
               checked={selected === answer.id}
               disabled={correct}
-              onChange={() => {
-                setSelected(answer.id);
-                setFeedback('');
-                setCorrect(false);
-              }}
+              onChange={() => { setSelected(answer.id); setFeedback(''); setCorrect(false); }}
               data-testid={`choice-input-${answer.id}`}
             />
             <span dangerouslySetInnerHTML={html(answer.title)} />
@@ -362,21 +680,13 @@ function MultipleChoiceCheck({
         )}
       </div>
       {feedback && (
-        <div className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} role="status" dangerouslySetInnerHTML={html(feedback)} />
+        <div className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} data-correct={correct} role="status" data-testid={`feedback-${block.id}`} dangerouslySetInnerHTML={html(feedback)} />
       )}
     </section>
   );
 }
 
-function MultipleResponseCheck({
-  block,
-  onComplete,
-  measure,
-}: {
-  block: SourceBlock;
-  onComplete?: (id: string) => void;
-  measure: boolean;
-}) {
+function MultipleResponseCheck({ block, onComplete, measure }: { block: SourceBlock; onComplete?: (id: string) => void; measure: boolean }) {
   const question = block.items?.[0] ?? {};
   const sourceAnswers = question.answers ?? [];
   const answers = useMemo(
@@ -386,41 +696,31 @@ function MultipleResponseCheck({
   const [selected, setSelected] = useState<string[]>([]);
   const [feedback, setFeedback] = useState(measure ? longestFeedback(question) : '');
   const [correct, setCorrect] = useState(false);
-  const titleAlreadySaysSelectAll = /select all that apply/i.test(plainText(question.title));
 
-  const submit = () => {
-    const expected = sourceAnswers.filter((a: SourceBlock) => a.correct).map((a: SourceBlock) => a.id).sort();
-    const chosen = [...selected].sort();
-    const isCorrect = expected.length === chosen.length && expected.every((id: string, i: number) => id === chosen[i]);
-    setCorrect(isCorrect);
-    const raw = question.feedback ?? (isCorrect ? question.feedbackCorrect : question.feedbackIncorrect) ?? '';
-    setFeedback(formatKcFeedback(raw, isCorrect));
-    if (isCorrect) onComplete?.(block.id);
-  };
-  const retry = () => {
-    setSelected([]);
+  const toggle = (id: string) => {
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
     setFeedback('');
     setCorrect(false);
   };
+  const submit = () => {
+    const expected = sourceAnswers.filter((entry: SourceBlock) => entry.correct).map((entry: SourceBlock) => entry.id);
+    const isCorrect = expected.length === selected.length && expected.every((id: string) => selected.includes(id));
+    setCorrect(isCorrect);
+    const raw = isCorrect ? question.feedbackCorrect ?? question.feedback ?? 'All correct answers selected.' : question.feedbackIncorrect ?? question.feedback ?? 'Review the selections and try again.';
+    setFeedback(formatKcFeedback(raw, isCorrect));
+    if (isCorrect) onComplete?.(block.id);
+  };
+  const retry = () => { setSelected([]); setFeedback(''); setCorrect(false); };
+  const titleAlreadyHasPrompt = /select all that apply/i.test(plainText(question.title));
 
   return (
     <section className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
       <h2 className="l2-check-title" dangerouslySetInnerHTML={html(question.title)} />
-      {!titleAlreadySaysSelectAll && <p className="l2-check-prompt">Select all that apply.</p>}
-      <div className="l2-choices">
+      {!titleAlreadyHasPrompt && <p className="l2-check-prompt">Select all that apply.</p>}
+      <div className="l2-choices" role="group" aria-label={plainText(question.title)}>
         {answers.map((answer: SourceBlock) => (
           <label className="l2-choice" key={answer.id} data-testid={`choice-${answer.id}`}>
-            <input
-              type="checkbox"
-              checked={selected.includes(answer.id)}
-              disabled={correct}
-              onChange={() => {
-                setSelected((cur) => (cur.includes(answer.id) ? cur.filter((id) => id !== answer.id) : [...cur, answer.id]));
-                setFeedback('');
-                setCorrect(false);
-              }}
-              data-testid={`choice-input-${answer.id}`}
-            />
+            <input type="checkbox" checked={selected.includes(answer.id)} disabled={correct} onChange={() => toggle(answer.id)} data-testid={`choice-input-${answer.id}`} />
             <span dangerouslySetInnerHTML={html(answer.title)} />
           </label>
         ))}
@@ -437,7 +737,7 @@ function MultipleResponseCheck({
         )}
       </div>
       {feedback && (
-        <div className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} role="status" dangerouslySetInnerHTML={html(feedback)} />
+        <div className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} data-correct={correct} role="status" data-testid={`feedback-${block.id}`} dangerouslySetInnerHTML={html(feedback)} />
       )}
     </section>
   );
@@ -446,59 +746,44 @@ function MultipleResponseCheck({
 function MatchingCheck({ block, onComplete, measure }: { block: SourceBlock; onComplete?: (id: string) => void; measure: boolean }) {
   const question = block.items?.[0] ?? {};
   const pairs = question.answers ?? [];
-  const sourceChoices = pairs.map((pair: SourceBlock) => plainText(pair.matchTitle));
-  const choices = useMemo(() => (measure ? sourceChoices : shuffleItems(sourceChoices)), [block.id, measure]);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const options = useMemo(
+    () => (measure ? pairs.map((p: SourceBlock) => p.matchTitle) : shuffleItems(pairs.map((p: SourceBlock) => p.matchTitle))),
+    [block.id, measure]
+  );
+  const [selections, setSelections] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState(measure ? longestFeedback(question) : '');
   const [correct, setCorrect] = useState(false);
 
-  const check = () => {
-    const isCorrect = pairs.every((pair: SourceBlock) => values[pair.id] === plainText(pair.matchTitle));
+  const submit = () => {
+    const isCorrect = pairs.every((pair: SourceBlock) => selections[pair.id] === pair.matchTitle);
     setCorrect(isCorrect);
-    const raw = question.feedback ?? (isCorrect ? question.feedbackCorrect : question.feedbackIncorrect) ?? '';
+    const raw = isCorrect ? question.feedbackCorrect ?? question.feedback ?? 'All matches are correct.' : question.feedbackIncorrect ?? question.feedback ?? 'Review the matches and try again.';
     setFeedback(formatKcFeedback(raw, isCorrect));
     if (isCorrect) onComplete?.(block.id);
   };
-  const retry = () => {
-    setValues({});
-    setFeedback('');
-    setCorrect(false);
-  };
+  const retry = () => { setSelections({}); setFeedback(''); setCorrect(false); };
 
   return (
     <section className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
       <h2 className="l2-check-title" dangerouslySetInnerHTML={html(question.title)} />
-      <div className="l2-matching">
+      <div className="l2-match-list">
         {pairs.map((pair: SourceBlock) => (
           <label className="l2-match-row" key={pair.id}>
-            <span dangerouslySetInnerHTML={html(pair.title)} />
+            <span className="l2-match-term" dangerouslySetInnerHTML={html(pair.title)} />
             <select
-              value={values[pair.id] ?? ''}
+              className="l2-match-select"
+              value={selections[pair.id] ?? ''}
               disabled={correct}
-              onChange={(e) => {
-                setValues((cur) => ({ ...cur, [pair.id]: e.target.value }));
-                setFeedback('');
-                setCorrect(false);
-              }}
+              onChange={(event) => { setSelections((cur) => ({ ...cur, [pair.id]: event.target.value })); setFeedback(''); setCorrect(false); }}
             >
               <option value="">Select match</option>
-              {choices.map((choice: string, index: number) => (
-                <option key={`${pair.id}-${index}`} value={choice}>
-                  {choice}
-                </option>
-              ))}
+              {options.map((opt: string) => <option key={opt} value={opt}>{plainText(opt)}</option>)}
             </select>
           </label>
         ))}
       </div>
       <div className="l2-check-actions">
-        <button
-          type="button"
-          className="l2-btn"
-          onClick={check}
-          disabled={!pairs.length || pairs.some((pair: SourceBlock) => !values[pair.id]) || correct}
-          data-testid={`check-matches-${block.id}`}
-        >
+        <button type="button" className="l2-btn" onClick={submit} disabled={Object.keys(selections).length < pairs.length || correct} data-testid={`check-matches-${block.id}`}>
           Submit
         </button>
         {feedback && !correct && (
@@ -509,7 +794,7 @@ function MatchingCheck({ block, onComplete, measure }: { block: SourceBlock; onC
         )}
       </div>
       {feedback && (
-        <div className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} role="status" dangerouslySetInnerHTML={html(feedback)} />
+        <div className={`l2-feedback ${correct ? 'l2-feedback--correct' : 'l2-feedback--incorrect'}`} data-correct={correct} role="status" dangerouslySetInnerHTML={html(feedback)} />
       )}
     </section>
   );
@@ -523,6 +808,7 @@ export function RiseBlock({
   measure = false,
   voUnlocked = false,
   onVoComplete,
+  popoutAudio,
 }: {
   block: SourceBlock;
   markVisited: (id: string) => void;
@@ -531,6 +817,7 @@ export function RiseBlock({
   measure?: boolean;
   voUnlocked?: boolean;
   onVoComplete?: (id: string) => void;
+  popoutAudio?: PopoutAudioConfig;
 }) {
   switch (block.type) {
     case 'text':
@@ -542,8 +829,11 @@ export function RiseBlock({
     case 'multimedia':
       return <Multimedia block={block} assets={assetUrls} measure={measure} voUnlocked={voUnlocked} onVoComplete={onVoComplete} />;
     case 'interactive':
-      if (block.variant === 'accordion') return <Accordion block={block} onVisited={markVisited} assets={assetUrls} measure={measure} />;
-      if (block.family === 'flashcard') return <Flashcards block={block} onVisited={markVisited} />;
+      if (block.variant === 'accordion') return <Accordion block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
+      if (block.family === 'flashcard') return <Flashcards block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
+      if (block.variant === 'tabs') return <SourceTabs block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
+      if (block.variant === 'process' || block.variant === 'timeline') return <SourceSteps block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
+      if (block.variant === 'sorting') return <SortingActivity block={block} onComplete={markVisited} measure={measure} />;
       return null;
     case 'knowledgeCheck': {
       const variant = String(block.variant ?? '').toLowerCase();
