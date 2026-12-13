@@ -50,7 +50,7 @@ function ButtonRangeAudioBar({
   onComplete: () => void;
   onUnavailable: () => void;
 }) {
-  const playback = useAudioExcerpt(source, { start: range[0], end: range[1] });
+  const playback = useAudioExcerpt(source, { ranges: [{ start: range[0], end: range[1] }] });
   const onUnavailableRef = useRef(onUnavailable);
   onUnavailableRef.current = onUnavailable;
   useEffect(() => {
@@ -283,7 +283,7 @@ function Multimedia({
   const primarySource = key ? mediaUrl(key, assets) : '';
   const alternateSource = media?.url && media.url !== key ? mediaUrl(media.url, assets) : '';
   const source = usingAlternate && alternateSource ? alternateSource : primarySource;
-  const overrideExcerpt = overrideRanges?.[0] ? { start: overrideRanges[0][0], end: overrideRanges[0][1] } : undefined;
+  const overrideExcerpt = overrideRanges?.length ? { ranges: overrideRanges.map(([start, end]) => ({ start, end })) } : undefined;
   const excerpt = !isVideo && !measure ? (overrideExcerpt ?? media?.excerpt) : undefined;
   const playback = useAudioExcerpt(source, excerpt);
   const onUnavailableRef = useRef<(() => void) | undefined>(block.onAudioUnavailable);
@@ -494,7 +494,7 @@ function SourceTabs({
   measure?: boolean;
   popoutAudio?: PopoutAudioConfig;
 }) {
-  return <Accordion block={block} onVisited={onVisited} className="l2-source-tabs" assets={assets} measure={measure} popoutAudio={effectivePopoutAudio} />;
+  return <Accordion block={block} onVisited={onVisited} className="l2-source-tabs" assets={assets} measure={measure} popoutAudio={popoutAudio} />;
 }
 
 function SourceSteps({
