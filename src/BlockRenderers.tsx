@@ -60,17 +60,11 @@ function ButtonRangeAudioBar({
   return (
     <div className="l2-audio l2-popout-audio">
       <GoldAudioBar
-        source={playback.url}
-        blockId={id}
-        testId={`button-audio-${id}`}
-        voUnlocked={completed}
-        autoStartDelayMs={300}
-        ariaLabel={`Narration for ${plainText(title)}`}
-        ariaBusy={Boolean(!playback.url && !playback.error)}
-        onAudioPlay={onPlay}
-        onVoComplete={onComplete}
-        onError={() => onUnavailableRef.current()}
-      />
+      source={audioSrc}
+      blockId={props.slideKey || props.clipKey || props.blockId || audioSrc}
+      voUnlocked={Boolean(props.alreadyCompleted ?? props.completed ?? props.voUnlocked)}
+      onVoComplete={() => { props.onComplete?.(); props.onAudioComplete?.(); props.onVoComplete?.(props.blockId || audioSrc); }}
+    />
       {playback.error && <p className="l2-media-error" role="alert">{playback.error}</p>}
     </div>
   );
@@ -954,7 +948,7 @@ export function RiseAssetProvider({ assets, urls, assetUrls, durations: _duratio
 }
 
 export function cleanPresentationHtml(html: string): string {
-  return cleanText(html);
+  return sanitizeHtml(html);
 }
 
 export function RiseImage({ block, assets, src, alt = '', caption }: { block?: SourceBlock; assets?: AssetMap; src?: string; alt?: string; caption?: string }) {
