@@ -129,6 +129,18 @@ function ListBlock({ block, measure }: { block: SourceBlock; measure?: boolean }
   );
 }
 
+function SourceLinkButtons({ block }: { block: SourceBlock }) {
+  return <section className="l2-block l2-text" data-testid={`source-links-${block.id}`}>
+    {(block.items ?? []).map((item: SourceBlock) => <div key={item.id}>
+      <div dangerouslySetInnerHTML={html(item.description)} />
+      <button type="button" className="l2-btn l2-btn--secondary"
+        onClick={() => window.open(item.destination, '_blank', 'noopener,noreferrer')}>
+        {item.label}
+      </button>
+    </div>)}
+  </section>;
+}
+
 function ImageBlock({ block, assets }: { block: SourceBlock; assets: AssetMap }) {
   const item = block.items?.[0];
   const image = item?.media?.image ?? item?.image ?? item?.media;
@@ -828,6 +840,16 @@ export function RiseBlock({
   popoutAudio?: PopoutAudioConfig;
 }) {
   switch (block.type) {
+    case 'preflightPair':
+      return <section className={`tbm-preflight-sections ${block.sections.length > 1 ? 'tbm-preflight-sections--paired' : ''} ${block.continuationLayout ? 'tbm-procedure-continuation' : ''}`}>
+        {block.sections.map((section: SourceBlock[]) => <div data-preflight-column key={section[0].id}>
+          {section.map((child: SourceBlock) => <div data-source-block={child.sourceId ?? child.id} key={child.id}>
+            <RiseBlock block={child} markVisited={markVisited} assetUrls={assetUrls}
+              useSourceFeedbackMode={useSourceFeedbackMode} measure={measure}
+              voUnlocked={voUnlocked} onVoComplete={onVoComplete} popoutAudio={popoutAudio} />
+          </div>)}
+        </div>)}
+      </section>;
     case 'text':
       return <TextBlock block={block} />;
     case 'list':
@@ -837,6 +859,7 @@ export function RiseBlock({
     case 'multimedia':
       return <Multimedia block={block} assets={assetUrls} measure={measure} voUnlocked={voUnlocked} onVoComplete={onVoComplete} />;
     case 'interactive':
+      if (block.variant === 'button') return <SourceLinkButtons block={block} />;
       if (block.variant === 'accordion') return <Accordion block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
       if (block.family === 'flashcard') return <Flashcards block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
       if (block.variant === 'tabs') return <SourceTabs block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
