@@ -15,6 +15,8 @@ export type GoldSlideGroup = {
  * "Select each + sign...", "Flip each card below...", "Select the arrows below...",
  * "Click the arrow above...", "Complete the content above...") across all modules.
  */
+const JAMI_AUDIO_NOTE_RE = /<p[^>]*>\s*(?:<[^>]+>)*\s*Jami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?\s*(?:<\/[^>]+>)*\s*<\/p>|\bJami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?/gi;
+
 export function sanitizeGoldText(value: string): string {
   let result = value
     .replace(/Flip each card below to(?:\s|&nbsp;)+learn more\.?/gi, '')
@@ -26,7 +28,7 @@ export function sanitizeGoldText(value: string): string {
   for (let pass = 0; pass < 4; pass += 1) {
     result = result.replace(/<(p|div|em|strong)(?:\s[^>]*)?>\s*<\/\1>/gi, '');
   }
-  return result;
+  return String(result).replace(JAMI_AUDIO_NOTE_RE, '');
 }
 
 export function sanitizeGoldRecord<T>(value: T): T {
