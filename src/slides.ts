@@ -24,7 +24,8 @@ export function sanitizeGoldText(value: string): string {
     .replace(/Click each(?:\s|<[^>]*>)*(?:\+|marker|tab|card)(?:\s|<[^>]*>)*below to(?:\s|&nbsp;)+learn more\.?/gi, '')
     .replace(/Select the arrows below to(?:\s|&nbsp;)+learn more\.?/gi, '')
     .replace(/Click the arrow above[^<]*(?:\.{3,}|[.!?]|$)/gi, '')
-    .replace(/Complete the content above[^<]*(?:\.{3,}|[.!?]|$)/gi, '');
+    .replace(/Complete the content above[^<]*(?:\.{3,}|[.!?]|$)/gi, '')
+    .replace(/\bJami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?/gi, '');
   for (let pass = 0; pass < 4; pass += 1) {
     result = result.replace(/<(p|div|em|strong)(?:\s[^>]*)?>\s*<\/\1>/gi, '');
   }
