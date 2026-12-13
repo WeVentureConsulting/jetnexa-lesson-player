@@ -1379,3 +1379,13 @@ a:focus-visible {
 .l2-feedback--incorrect {
   color: hsl(9 19% 10%) !important;
 }
+
+/* v2.2.0: Constrain intermediate layout wrappers (.pt-playback-grid, .da62-article) inside .l2-shell so .l2-body always scrolls internally and footer buttons are never pushed off-screen */
+.l2-shell > .pt-playback-grid,
+.l2-shell > .da62-article {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
