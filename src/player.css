@@ -167,10 +167,10 @@ html, body, #root {
 }
 
 /* LOCKED ACCORDION POPOUT MODAL */
-.tbm-popout-tabs { gap: 6px; }
-.tbm-popout-tabs .l2-accordion-item { display: flex; }
+.l2-accordion { gap: 6px; }
+.l2-accordion .l2-accordion-item { display: flex; }
 @media (min-width: 651px) {
-  .tbm-popout-tabs--columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .l2-accordion--columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .tbm-procedure-popout {
   position: fixed; inset: 0; margin: auto; padding: 0; width: min(960px, calc(100vw - 32px));
