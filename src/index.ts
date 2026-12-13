@@ -9,4 +9,4 @@ export type { LessonRecord, GoldSlideGroup } from './slides';
 export { useAudioExcerpt } from './useAudioExcerpt';
 export type { AudioRange, AudioExcerpt, AudioSource } from './useAudioExcerpt';
 
-export { cleanPresentationHtml, RiseImage, RiseAssetProvider, LockedTopAudioBar } from './BlockRenderers';
+export { cleanPresentationHtml, sanitizePresentationHtml, sanitizePresentationText, shouldShowCompletionHint, RiseImage, RiseAssetProvider, LockedTopAudioBar } from './BlockRenderers';
