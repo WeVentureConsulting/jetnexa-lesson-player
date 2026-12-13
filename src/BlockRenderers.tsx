@@ -96,21 +96,26 @@ function mediaUrl(key: string | undefined, assets: AssetMap) {
   return assets[key] ?? assets[name] ?? key;
 }
 
+function capitalizeFirstAlpha(text: string): string {
+  return text.replace(/^((?:<[^>]+>|s)*)([a-z])/, (_, lead, ch) => lead + ch.toUpperCase());
+}
+
 export function formatKcFeedback(raw: string, isCorrect: boolean): string {
   const prefix = isCorrect ? 'Correct.' : 'Incorrect.';
   let cleaned = (raw || '').trim();
   if (!cleaned) return prefix;
   // Strip redundant lead-in phrases like "This is correct.", "This is incorrect.", "That is correct.", "Correct.", "Incorrect."
-  const leadRe = /^(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.!:\-—–]?\s*/i;
+  const leadRe = /^(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.,!:\-—–]?\s*/i;
   if (/^<p\b[^>]*>/i.test(cleaned)) {
-    cleaned = cleaned.replace(/^(<p\b[^>]*>\s*(?:<(?:strong|b|em|span)\b[^>]*>\s*)?)/i, '$1');
-    cleaned = cleaned.replace(/^(<p\b[^>]*>\s*)(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.!:\-—–]?\s*/i, '$1');
+    cleaned = cleaned.replace(/^(<p\b[^>]*>\s*)(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.,!:\-—–]?\s*/i, '$1');
     const innerPlain = cleaned.replace(/<[^>]+>/g, '').trim();
     if (!innerPlain) return prefix;
-    return cleaned.replace(/^(<p\b[^>]*>)/i, `$1${prefix} `);
+    const capitalized = cleaned.replace(/^(<p\b[^>]*>)/i, '').trim();
+    const openTag = cleaned.match(/^<p\b[^>]*>/i)?.[0] ?? '<p>';
+    return `${openTag}${prefix} ${capitalizeFirstAlpha(capitalized)}`;
   }
   cleaned = cleaned.replace(leadRe, '').trim();
-  return cleaned ? `${prefix} ${cleaned}` : prefix;
+  return cleaned ? `${prefix} ${capitalizeFirstAlpha(cleaned)}` : prefix;
 }
 
 function stripChoiceLetterPrefix(raw: string): string {
@@ -246,8 +251,7 @@ function ImageBlock({ block, assets }: { block: SourceBlock; assets: AssetMap })
         ref={btnRef}
         className="l2-image-button"
         type="button"
-        disabled={block.settings?.zoomOnClick === false}
-        onClick={() => block.settings?.zoomOnClick !== false && setZoomed(true)}
+        onClick={() => setZoomed(true)}
         aria-label={caption ? `Zoom image: ${caption}` : 'Zoom image'}
       >
         <img className="l2-image" src={src} width={image?.dimensions?.originalWidth ?? 1680} height={image?.dimensions?.originalHeight ?? 420} alt={caption} onError={imageError} loading="lazy" />
