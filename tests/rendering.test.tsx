@@ -1,3 +1,4 @@
+import CompletionSlide from '../src/CompletionSlide.tsx';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import React from 'react';
@@ -31,4 +32,16 @@ test('preserves source reference button labels and descriptions', () => {
   assert.match(markup, /source-links-reference/);
   assert.match(markup, /FAA Wake Vortex Encounters and Mitigation/);
   assert.match(markup, /<button[^>]*>Click Here<\/button>/);
+});
+
+test('CompletionSlide renders cover-matched layout without checkmark badge', () => {
+  const html = renderToStaticMarkup(
+    <CompletionSlide title="Wake Turbulence Content" onRestart={() => {}} kicker="Recurrent Training" />,
+  );
+  assert.match(html, /l2-gold-completion-scrim/);
+  assert.match(html, /Wake Turbulence Content is Complete/);
+  assert.match(html, /Recurrent Training/);
+  assert.match(html, /data-testid="restart-module"/);
+  assert.doesNotMatch(html, /l2-gold-completion-badge/);
+  assert.doesNotMatch(html, /✓/);
 });
