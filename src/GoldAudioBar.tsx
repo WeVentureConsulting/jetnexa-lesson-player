@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface GoldAudioBarProps {
   source?: string;
@@ -17,10 +17,12 @@ export interface GoldAudioBarProps {
   onError?: () => void;
 }
 
+const SPEED_STEPS = [1, 1.25, 1.5, 2] as const;
+
 /**
- * Locked Gold Standard Weather Hazards Audio Bar:
- * - Full-width, 40px tall, controls-only native <audio controls controlsList="nodownload">
- * - Playback speed always unlocked (never resets playbackRate)
+ * Locked Gold Standard Weather Hazards Audio Bar (v2.1.0):
+ * - Full-width, 40px tall, controls-only native <audio controls> + inline speed cycle pill (1x / 1.25x / 1.5x / 2x)
+ * - Uses controlsList="nodownload noplaybackrate" so Chromium's 3-dot overflow menu never opens and never jumps Rise 360 scroll
  * - Auto-starts after autoStartDelayMs (default 1000ms) when autoPlay is true
  * - Pauses and saves exact position while a pop-out modal is open; resumes on close only if playing before
  * - Blocks forward scrubbing on first listen (tolerance scaled with playbackRate); rewind allowed
@@ -43,6 +45,7 @@ export default function GoldAudioBar({
   onError,
 }: GoldAudioBarProps) {
   const ref = useRef<HTMLAudioElement>(null);
+  const [speedIndex, setSpeedIndex] = useState(0);
   const maxWatchedRef = useRef(0);
   const completedRef = useRef(voUnlocked);
   const wasPlayingBeforePopoutRef = useRef(false);
@@ -54,6 +57,8 @@ export default function GoldAudioBar({
   const onCompleteRef = useRef(onVoComplete);
   onCompleteRef.current = onVoComplete;
 
+  const speed = SPEED_STEPS[speedIndex];
+
   useEffect(() => {
     if (voUnlocked) completedRef.current = true;
   }, [voUnlocked]);
@@ -64,8 +69,13 @@ export default function GoldAudioBar({
     wasPlayingBeforePopoutRef.current = false;
     savedTimeRef.current = null;
     const el = ref.current;
+    if (el) el.playbackRate = speed;
     return () => { el?.pause(); };
   }, [source, blockId]);
+
+  useEffect(() => {
+    if (ref.current) ref.current.playbackRate = speed;
+  }, [speed]);
 
   useEffect(() => {
     if (measure || !source || pausedByPopout || !autoPlay) return;
@@ -73,6 +83,7 @@ export default function GoldAudioBar({
     const timer = window.setTimeout(() => {
       const el = ref.current;
       if (autoPlayRef.current && !pausedByPopoutRef.current && el && el.paused && !el.ended) {
+        el.playbackRate = SPEED_STEPS[speedIndex];
         void el.play().catch(() => {});
       }
     }, autoStartDelayMs);
@@ -97,42 +108,59 @@ export default function GoldAudioBar({
     }
   }, [pausedByPopout, measure]);
 
+  const cycleSpeed = () => {
+    setSpeedIndex((i) => (i + 1) % SPEED_STEPS.length);
+  };
+
   return (
-    <audio
-      ref={(el) => {
-        (ref as React.MutableRefObject<HTMLAudioElement | null>).current = el;
-        audioRefCallback?.(el);
-      }}
-      controls
-      controlsList="nodownload"
-      preload={measure ? 'none' : 'metadata'}
-      src={measure ? undefined : source}
-      aria-label={ariaLabel}
-      aria-busy={ariaBusy}
-      data-source-audio={source}
-      data-testid={testId ?? `audio-player-${blockId}`}
-      onPlay={onAudioPlay}
-      onError={onError}
-      onTimeUpdate={(e) => {
-        const el = e.currentTarget;
-        if (completedRef.current) return;
-        const tol = Math.max(1.5, (el.playbackRate || 1) * 1.5);
-        if (el.currentTime > maxWatchedRef.current + tol) {
-          el.currentTime = maxWatchedRef.current;
-        } else if (el.currentTime > maxWatchedRef.current) {
-          maxWatchedRef.current = el.currentTime;
-        }
-      }}
-      onSeeking={(e) => {
-        const el = e.currentTarget;
-        if (!completedRef.current && el.currentTime > maxWatchedRef.current + 0.5) {
-          el.currentTime = maxWatchedRef.current;
-        }
-      }}
-      onEnded={() => {
-        completedRef.current = true;
-        onCompleteRef.current?.(blockId);
-      }}
-    />
+    <div className="l2-audio-row">
+      <audio
+        ref={(el) => {
+          (ref as React.MutableRefObject<HTMLAudioElement | null>).current = el;
+          if (el) el.playbackRate = speed;
+          audioRefCallback?.(el);
+        }}
+        controls
+        controlsList="nodownload noplaybackrate"
+        preload={measure ? 'none' : 'metadata'}
+        src={measure ? undefined : source}
+        aria-label={ariaLabel}
+        aria-busy={ariaBusy}
+        data-source-audio={source}
+        data-testid={testId ?? `audio-player-${blockId}`}
+        onPlay={onAudioPlay}
+        onError={onError}
+        onTimeUpdate={(e) => {
+          const el = e.currentTarget;
+          if (completedRef.current) return;
+          const tol = Math.max(1.5, (el.playbackRate || 1) * 1.5);
+          if (el.currentTime > maxWatchedRef.current + tol) {
+            el.currentTime = maxWatchedRef.current;
+          } else if (el.currentTime > maxWatchedRef.current) {
+            maxWatchedRef.current = el.currentTime;
+          }
+        }}
+        onSeeking={(e) => {
+          const el = e.currentTarget;
+          if (!completedRef.current && el.currentTime > maxWatchedRef.current + 0.5) {
+            el.currentTime = maxWatchedRef.current;
+          }
+        }}
+        onEnded={() => {
+          completedRef.current = true;
+          onCompleteRef.current?.(blockId);
+        }}
+      />
+      <button
+        type="button"
+        className="l2-speed-btn"
+        onClick={cycleSpeed}
+        aria-label={`Playback speed ${speed}x. Click to change.`}
+        title="Playback speed"
+        data-testid={`audio-speed-${blockId}`}
+      >
+        {speed}x
+      </button>
+    </div>
   );
 }
