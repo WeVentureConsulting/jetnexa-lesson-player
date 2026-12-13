@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export interface GoldAudioBarProps {
   source?: string;
@@ -62,6 +62,15 @@ export default function GoldAudioBar({
   useEffect(() => {
     if (voUnlocked) completedRef.current = true;
   }, [voUnlocked]);
+
+  useLayoutEffect(() => {
+    if (measure) return;
+    const scroller = ref.current?.closest('.l2-body, .da62-fit-box') as HTMLElement | null;
+    if (scroller) {
+      scroller.scrollTop = 0;
+      requestAnimationFrame(() => { scroller.scrollTop = 0; });
+    }
+  }, [source, blockId, measure]);
 
   useEffect(() => {
     maxWatchedRef.current = 0;
