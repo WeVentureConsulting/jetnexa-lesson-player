@@ -954,7 +954,7 @@ export function RiseAssetProvider({ assets, urls, assetUrls, durations: _duratio
 }
 
 export function cleanPresentationHtml(html: string): string {
-  return filterPresentationPrompts(html);
+  return String(html || '').replace(/\s*(?:click|select)\s+each\s+\+(?:\s+sign)?\s+below\s+to\s+learn\s+more\.?/gi, '').replace(/\s*click\s+the\s+arrow\s+above\s+for\s+an\s+audio\s+version\s+of\s+this\s+section\.?/gi, '').replace(/\s*complete\s+the\s+content\s+above\s+before\s+moving\s+on\.?/gi, '');
 }
 
 export function RiseImage({ block, assets, src, alt = '', caption }: { block?: SourceBlock; assets?: AssetMap; src?: string; alt?: string; caption?: string }) {
