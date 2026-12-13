@@ -953,13 +953,17 @@ export function RiseAssetProvider({ assets, urls, assetUrls, children }: { [key:
   return <RiseAssetContext.Provider value={value}>{children}</RiseAssetContext.Provider>;
 }
 
+export const shouldShowCompletionHint = (..._args: any[]) => false;
+export const sanitizePresentationHtml = cleanPresentationHtml;
+export const sanitizePresentationText = cleanPresentationHtml;
+
 export function cleanPresentationHtml(html: string): string {
   return String(html || '').replace(/\s*(?:click|select)\s+each\s+\+(?:\s+sign)?\s+below\s+to\s+learn\s+more\.?/gi, '').replace(/\s*click\s+the\s+arrow\s+above\s+for\s+an\s+audio\s+version\s+of\s+this\s+section\.?/gi, '').replace(/\s*complete\s+the\s+content\s+above\s+before\s+moving\s+on\.?/gi, '');
 }
 
-export function RiseImage({ block, assets, src, alt = '', caption }: { block?: SourceBlock; assets?: AssetMap; src?: string; alt?: string; caption?: string }) {
+export function RiseImage({ block, assets, mediaUrls, src, alt = '', caption }: { [key: string]: any; block?: SourceBlock; assets?: AssetMap; mediaUrls?: AssetMap; src?: string; alt?: string; caption?: string }) {
   const ctxAssets = useContext(RiseAssetContext);
-  const resolved = assets ? { ...ctxAssets, ...assets } : ctxAssets;
+  const resolved = { ...ctxAssets, ...(assets || {}), ...(mediaUrls || {}) };
   if (block) return <ImageBlock block={block} assets={resolved} />;
   if (!src) return null;
   return <ImageBlock block={{ id: src, type: 'image', variant: 'centered', items: [{ id: src, media: { image: { src, alt } as any }, caption }] }} assets={resolved} />;
@@ -1036,6 +1040,10 @@ export function RiseBlock({
   renderGallery?: boolean;
   compactNotes?: boolean;
   showListenButton?: boolean;
+  renderAccordionItem?: any;
+  renderTextAside?: boolean;
+  popoutAudioByItemId?: any;
+  [key: string]: any;
   useSourceFeedbackMode?: boolean;
   measure?: boolean;
   voUnlocked?: boolean;
