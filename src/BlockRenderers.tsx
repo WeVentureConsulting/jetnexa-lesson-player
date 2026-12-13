@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import AccordionPopout from './AccordionPopout';
@@ -946,11 +946,46 @@ export function AccordionPageProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export const cleanPresentationHtml = filterPresentationPrompts;
+const RiseAssetContext = createContext<AssetMap>({});
 
-export function RiseImage({ src, alt = '', caption, className = '' }: { src?: string; alt?: string; caption?: string; className?: string }) {
+export function RiseAssetProvider({ assets, urls, assetUrls, children }: { assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; children: React.ReactNode }) {
+  const value = assets || urls || assetUrls || {};
+  return <RiseAssetContext.Provider value={value}>{children}</RiseAssetContext.Provider>;
+}
+
+export function cleanPresentationHtml(html: string): string {
+  return cleanHtml(html);
+}
+
+export function RiseImage({ block, assets, src, alt = '', caption }: { block?: SourceBlock; assets?: AssetMap; src?: string; alt?: string; caption?: string }) {
+  const ctxAssets = useContext(RiseAssetContext);
+  const resolved = assets ? { ...ctxAssets, ...assets } : ctxAssets;
+  if (block) return <ImageBlock block={block} assets={resolved} />;
   if (!src) return null;
-  return <ImageBlock block={{ id: src, type: 'image', variant: 'centered', items: [{ id: src, media: { src, alt }, caption }] }} assetUrls={{}} />;
+  return <ImageBlock block={{ id: src, type: 'image', variant: 'centered', items: [{ id: src, media: { image: { src, alt } as any }, caption }] }} assets={resolved} />;
+}
+
+export function LockedTopAudioBar(props: {
+  src?: string;
+  url?: string;
+  slideKey?: string;
+  clipKey?: string;
+  alreadyCompleted?: boolean;
+  completed?: boolean;
+  onComplete?: () => void;
+  onAudioComplete?: () => void;
+  label?: string;
+}) {
+  const audioSrc = props.src || props.url || '';
+  if (!audioSrc) return null;
+  return (
+    <GoldAudioBar
+      src={audioSrc}
+      slideKey={props.slideKey || props.clipKey || audioSrc}
+      alreadyCompleted={Boolean(props.alreadyCompleted ?? props.completed)}
+      onComplete={props.onComplete || props.onAudioComplete}
+    />
+  );
 }
 
 export function RiseBlock({
@@ -961,6 +996,9 @@ export function RiseBlock({
   audioDurations: _audioDurations,
   stripParagraphTags: _stripParagraphTags,
   randomizeChoices: _randomizeChoices,
+  renderGallery: _renderGallery,
+  compactNotes: _compactNotes,
+  showListenButton: _showListenButton,
   useSourceFeedbackMode = false,
   measure = false,
   voUnlocked = false,
@@ -984,6 +1022,9 @@ export function RiseBlock({
   audioDurations?: Record<string, number | string>;
   stripParagraphTags?: boolean;
   randomizeChoices?: boolean;
+  renderGallery?: boolean;
+  compactNotes?: boolean;
+  showListenButton?: boolean;
   useSourceFeedbackMode?: boolean;
   measure?: boolean;
   voUnlocked?: boolean;
