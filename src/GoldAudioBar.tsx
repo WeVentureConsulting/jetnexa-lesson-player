@@ -5,10 +5,14 @@ export interface GoldAudioBarProps {
   blockId: string;
   measure?: boolean;
   voUnlocked?: boolean;
+  autoPlay?: boolean;
   autoStartDelayMs?: number;
   pausedByPopout?: boolean;
   ariaLabel?: string;
   ariaBusy?: boolean;
+  testId?: string;
+  audioRefCallback?: (el: HTMLAudioElement | null) => void;
+  onAudioPlay?: () => void;
   onVoComplete?: (blockId: string) => void;
   onError?: () => void;
 }
@@ -17,7 +21,7 @@ export interface GoldAudioBarProps {
  * Locked Gold Standard Weather Hazards Audio Bar:
  * - Full-width, 40px tall, controls-only native <audio controls controlsList="nodownload">
  * - Playback speed always unlocked (never resets playbackRate)
- * - Auto-starts after autoStartDelayMs (default 1000ms)
+ * - Auto-starts after autoStartDelayMs (default 1000ms) when autoPlay is true
  * - Pauses and saves exact position while a pop-out modal is open; resumes on close only if playing before
  * - Blocks forward scrubbing on first listen (tolerance scaled with playbackRate); rewind allowed
  * - Unlocks free seeking and triggers onVoComplete on natural completion
@@ -27,10 +31,14 @@ export default function GoldAudioBar({
   blockId,
   measure = false,
   voUnlocked = false,
+  autoPlay = true,
   autoStartDelayMs = 1000,
   pausedByPopout = false,
   ariaLabel = 'Narration for this slide',
   ariaBusy = false,
+  testId,
+  audioRefCallback,
+  onAudioPlay,
   onVoComplete,
   onError,
 }: GoldAudioBarProps) {
@@ -41,6 +49,8 @@ export default function GoldAudioBar({
   const savedTimeRef = useRef<number | null>(null);
   const pausedByPopoutRef = useRef(pausedByPopout);
   pausedByPopoutRef.current = pausedByPopout;
+  const autoPlayRef = useRef(autoPlay);
+  autoPlayRef.current = autoPlay;
   const onCompleteRef = useRef(onVoComplete);
   onCompleteRef.current = onVoComplete;
 
@@ -58,16 +68,16 @@ export default function GoldAudioBar({
   }, [source, blockId]);
 
   useEffect(() => {
-    if (measure || !source || pausedByPopout) return;
+    if (measure || !source || pausedByPopout || !autoPlay) return;
     if (completedRef.current || savedTimeRef.current !== null) return;
     const timer = window.setTimeout(() => {
       const el = ref.current;
-      if (!pausedByPopoutRef.current && el && el.paused && !el.ended) {
+      if (autoPlayRef.current && !pausedByPopoutRef.current && el && el.paused && !el.ended) {
         void el.play().catch(() => {});
       }
     }, autoStartDelayMs);
     return () => window.clearTimeout(timer);
-  }, [source, blockId, measure, autoStartDelayMs, pausedByPopout]);
+  }, [source, blockId, measure, autoPlay, autoStartDelayMs, pausedByPopout]);
 
   useEffect(() => {
     const el = ref.current;
@@ -89,7 +99,10 @@ export default function GoldAudioBar({
 
   return (
     <audio
-      ref={ref}
+      ref={(el) => {
+        (ref as React.MutableRefObject<HTMLAudioElement | null>).current = el;
+        audioRefCallback?.(el);
+      }}
       controls
       controlsList="nodownload"
       preload={measure ? 'none' : 'metadata'}
@@ -97,7 +110,8 @@ export default function GoldAudioBar({
       aria-label={ariaLabel}
       aria-busy={ariaBusy}
       data-source-audio={source}
-      data-testid={`audio-player-${blockId}`}
+      data-testid={testId ?? `audio-player-${blockId}`}
+      onPlay={onAudioPlay}
       onError={onError}
       onTimeUpdate={(e) => {
         const el = e.currentTarget;
