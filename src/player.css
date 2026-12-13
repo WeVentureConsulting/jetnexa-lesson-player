@@ -58,16 +58,39 @@ html, body, #root {
 .l2-electrical-module .l2-shell--lesson {
   display: flex !important;
   flex-direction: column !important;
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  max-width: 1100px !important;
-  height: auto !important;
-  max-height: none !important;
-  aspect-ratio: auto !important;
+  flex: 0 1 auto !important;
+  width: min(1100px, 100%, calc((100dvh - 48px) * 16 / 9)) !important;
+  aspect-ratio: 16 / 9 !important;
+  max-height: calc(100dvh - 48px) !important;
   min-height: 0 !important;
   overflow: hidden !important;
   margin: 0 auto !important;
   border-radius: 6px !important;
+}
+
+.l2-cover-frame,
+.l2-electrical-completion,
+.l2-gold-completion {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+@media (max-width: 650px) {
+  .l2-shell,
+  .l2-shell--lesson,
+  .tbm-root .l2-shell,
+  .tbm-root .l2-shell--lesson,
+  .da62-root .l2-shell,
+  .da62-root .l2-shell--lesson,
+  .l2-electrical-module .l2-shell,
+  .l2-electrical-module .l2-shell--lesson {
+    width: 100% !important;
+    aspect-ratio: auto !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    max-height: 100dvh !important;
+  }
 }
 
 /* TYPOGRAPHY */
@@ -341,4 +364,95 @@ html, body, #root {
 
 .l2-gold-completion-restart:hover {
   background: hsl(174 55% 20%);
+}
+
+/* ==========================================================================
+   LOCKED GOLD STANDARD HEADER, SLIDE TITLES, BODY OVERRIDES & GATES (v1.3.0)
+   ========================================================================== */
+/* Upper-right current lesson title: Inter 500, 12-15px, dark ink, right-aligned, no pill/box/border */
+[data-testid="lesson-title"],
+.l2-content-header [data-testid="lesson-title"],
+.l2-header-topic {
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-weight: 500 !important;
+  font-size: clamp(12px, 1.35vw, 15px) !important;
+  line-height: 1.2 !important;
+  color: hsl(9 18.9% 7.3%) !important;
+  text-align: right !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Slide content titles (impact titles & section headings): Inter 700, 18-22px, left-aligned, no teal underline */
+.l2-impact,
+.l2-impact p,
+.da62-section-heading,
+.da62-section-heading p,
+.l2-heading,
+.l2-text h2,
+.l2-text h3 {
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-weight: 700 !important;
+  font-size: clamp(18px, 2vw, 22px) !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.025em !important;
+  color: hsl(9 19% 12%) !important;
+  text-align: left !important;
+  border-bottom: 0 !important;
+}
+
+@media (max-width: 650px), (max-height: 480px) {
+  .l2-impact,
+  .l2-impact p,
+  .da62-section-heading,
+  .da62-section-heading p,
+  .l2-heading,
+  .l2-text h2,
+  .l2-text h3 {
+    font-size: 18px !important;
+  }
+}
+
+/* Main slide body inline Rise font-size/line-height protection + bulleted vertical lists */
+.l2-text p,
+.l2-text span,
+.l2-text li,
+.l2-text strong,
+.l2-text em,
+.l2-text td,
+.l2-text th,
+.l2-list-item p,
+.l2-list-item span,
+.l2-list-item strong,
+.l2-list-item em {
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+}
+
+.l2-text ul,
+.l2-content ul,
+.l2-list-item ul {
+  list-style: disc !important;
+  padding-left: 20px !important;
+  margin: 8px 0 10px 0 !important;
+}
+
+.l2-text ol,
+.l2-content ol:not(.l2-list) {
+  list-style: decimal !important;
+  padding-left: 20px !important;
+  margin: 8px 0 10px 0 !important;
+}
+
+/* Collapse empty bottom gate/status bars so no unused white bar ever appears */
+.l2-gate:empty,
+.m02-fit-gate:empty {
+  display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }

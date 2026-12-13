@@ -10,13 +10,46 @@ export type GoldSlideGroup = {
 };
 
 /**
+ * Locked Gold Standard Prohibited-Copy Sanitizer:
+ * Universally removes Rise 360 user-command OST ("Click each + below...",
+ * "Select each + sign...", "Flip each card below...", "Select the arrows below...",
+ * "Click the arrow above...", "Complete the content above...") across all modules.
+ */
+export function sanitizeGoldText(value: string): string {
+  let result = value
+    .replace(/Flip each card below to(?:\s|&nbsp;)+learn more\.?/gi, '')
+    .replace(/Select each (?:\+ sign|tab|marker|card)(?: below)? to(?:\s|&nbsp;)+learn more\.?/gi, '')
+    .replace(/Click each(?:\s|<[^>]*>)*(?:\+|marker|tab|card)(?:\s|<[^>]*>)*below to(?:\s|&nbsp;)+learn more\.?/gi, '')
+    .replace(/Select the arrows below to(?:\s|&nbsp;)+learn more\.?/gi, '')
+    .replace(/Click the arrow above[^<]*(?:\.{3,}|[.!?]|$)/gi, '')
+    .replace(/Complete the content above[^<]*(?:\.{3,}|[.!?]|$)/gi, '');
+  for (let pass = 0; pass < 4; pass += 1) {
+    result = result.replace(/<(p|div|em|strong)(?:\s[^>]*)?>\s*<\/\1>/gi, '');
+  }
+  return result;
+}
+
+export function sanitizeGoldRecord<T>(value: T): T {
+  if (typeof value === 'string') return sanitizeGoldText(value) as T;
+  if (Array.isArray(value)) return value.map(sanitizeGoldRecord) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, sanitizeGoldRecord(entry)])
+    ) as T;
+  }
+  return value;
+}
+
+/**
  * Locked Gold Standard Slide Builder:
+ * - Sanitizes prohibited Rise user-command OST automatically
  * - Numbers lessons sequentially starting at Lesson 01
  * - Strips Knowledge Check banner images before pagination
  * - Guarantees every Knowledge Check block is isolated on its own separate slide
  *   with zero audio bars and zero trailing non-KC blocks
  */
-export function createGoldSlides(lessons: LessonRecord[]): GoldSlideGroup[] {
+export function createGoldSlides(rawLessons: LessonRecord[]): GoldSlideGroup[] {
+  const lessons = sanitizeGoldRecord(rawLessons);
   return lessons.flatMap((lesson, lessonIndex) => {
     const rawGroups: Array<{ blocks: SourceBlock[]; boundary?: SourceBlock }> = [];
     let buf: SourceBlock[] = [];
@@ -32,7 +65,6 @@ export function createGoldSlides(lessons: LessonRecord[]): GoldSlideGroup[] {
 
     const out: GoldSlideGroup[] = [];
     for (const group of rawGroups) {
-      // Filter decorative Knowledge Check banner images before slide splitting
       const cleaned = group.blocks.filter(
         (block, index) => !(block.type === 'image' && group.blocks[index + 1]?.type === 'knowledgeCheck')
       );
@@ -48,7 +80,6 @@ export function createGoldSlides(lessons: LessonRecord[]): GoldSlideGroup[] {
         }
         continue;
       }
-      // Split cleanly so every KC is on its own isolated slide with no audio or non-KC blocks
       let nonKcBuf: SourceBlock[] = [];
       const flushNonKc = () => {
         const meaningful = nonKcBuf.filter((b) => !(b.type === 'multimedia' && b.variant === 'audio') || nonKcBuf.length > 1);
