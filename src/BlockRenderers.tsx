@@ -5,6 +5,9 @@ import AccordionPopout from './AccordionPopout';
 import GoldAudioBar from './GoldAudioBar';
 import { useAudioExcerpt } from './useAudioExcerpt';
 
+const JAMI_AUDIO_NOTE_RE = /<p[^>]*>\s*(?:<[^>]+>)*\s*Jami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?\s*(?:<\/[^>]+>)*\s*<\/p>|\bJami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?/gi;
+function stripJami(s: string) { return String(s || '').replace(JAMI_AUDIO_NOTE_RE, ''); }
+
 export type SourceBlock = Record<string, any>;
 export type AssetMap = Record<string, string>;
 export type CheckResponseState = Record<string, any>;
