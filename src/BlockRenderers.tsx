@@ -891,6 +891,10 @@ function MatchingCheck({ block, onComplete, measure }: { block: SourceBlock; onC
   );
 }
 
+export function AccordionPageProvider({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
 export function RiseBlock({
   block,
   markVisited,
@@ -898,7 +902,10 @@ export function RiseBlock({
   useSourceFeedbackMode = false,
   measure = false,
   voUnlocked = false,
+  alreadyCompleted = false,
+  hideAudio = false,
   onVoComplete,
+  onAudioComplete,
   popoutAudio,
   buttonAudio,
   overrideRanges,
@@ -914,7 +921,10 @@ export function RiseBlock({
   useSourceFeedbackMode?: boolean;
   measure?: boolean;
   voUnlocked?: boolean;
+  alreadyCompleted?: boolean;
+  hideAudio?: boolean;
   onVoComplete?: (id: string) => void;
+  onAudioComplete?: () => void;
   popoutAudio?: PopoutAudioConfig;
   buttonAudio?: ButtonAudioConfig;
   overrideRanges?: VoRange[];
@@ -976,7 +986,8 @@ export function RiseBlock({
     case 'image':
       return block.family === 'gallery' ? <ImageGallery block={block} assets={assetUrls} /> : <ImageBlock block={block} assets={assetUrls} />;
     case 'multimedia':
-      return <Multimedia block={block} assets={assetUrls} measure={measure} voUnlocked={voUnlocked} onVoComplete={onVoComplete} overrideRanges={overrideRanges} autoPlay={autoPlay} audioRefCallback={audioRefCallback} onAudioPlay={onAudioPlay} onClipEnded={onClipEnded} trackLabel={trackLabel} />;
+      if (hideAudio && block.variant === 'audio') return null;
+      return <Multimedia block={block} assets={assetUrls} measure={measure} voUnlocked={Boolean(voUnlocked || alreadyCompleted)} onVoComplete={(id) => { onVoComplete?.(id); onAudioComplete?.(); }} overrideRanges={overrideRanges} autoPlay={autoPlay} audioRefCallback={audioRefCallback} onAudioPlay={onAudioPlay} onClipEnded={onClipEnded ? () => { onClipEnded(); onAudioComplete?.(); } : undefined} trackLabel={trackLabel} />;
     case 'interactive':
       if (block.variant === 'button') return <SourceLinkButtons block={block} />;
       if (block.variant === 'accordion') return <Accordion block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={effectivePopoutAudio} />;
