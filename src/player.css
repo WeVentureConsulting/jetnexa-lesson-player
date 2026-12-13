@@ -1,25 +1,60 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap");
 
+/* ==========================================================================
+   @jetnexa/lesson-player v2.0.0 — LOCKED GOLD UNIVERSAL STANDARD STYLESHEET
+   Single source of truth for ALL lesson-player aesthetics.
+   Modules must NOT define local .l2-* / .tbm-* / .da62-* player CSS rules.
+   ========================================================================== */
+
 :root {
   --app-font-sans: "Inter", sans-serif;
   --app-font-mono: "Space Mono", monospace;
+  --l2-pad-x: clamp(16px, 3vw, 32px);
+  --l2-bg-body: hsl(30 22% 98%);
+  --l2-bg-card: hsl(30 29% 99%);
+  --l2-border: hsl(25 16% 85%);
+  --l2-ink: hsl(10 17% 14%);
+  --l2-ink-muted: hsl(16 11% 28%);
+  --l2-teal: hsl(174 55% 24%);
+  --l2-teal-mid: hsl(174 52% 38%);
+  --l2-teal-soft: hsl(169 45% 92%);
 }
 
-/* LOCKED GOLD STANDARD SHELL + EDGE-TO-EDGE RISE IFRAME AUTO-FIT */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html, body, #root {
+  width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
   overflow: hidden !important;
   overscroll-behavior: auto !important;
   background: transparent !important;
-  font-family: var(--app-font-sans);
+  font-family: var(--app-font-sans) !important;
+  color: var(--l2-ink);
+  -webkit-font-smoothing: antialiased;
 }
+
+button:focus-visible,
+select:focus-visible,
+audio:focus-visible,
+img:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--l2-teal-mid);
+  outline-offset: 2px;
+}
+
+/* ---------- OUTER FRAME & CENTERED MODULE PILL ---------- */
 .l2-preview,
 .tbm-root.l2-preview,
 .da62-root.l2-preview,
 .l2-electrical-module.l2-preview {
+  width: 100% !important;
   height: 100dvh !important;
   min-height: 0 !important;
-  padding: 0 !important;
+  padding: 4px 0 !important;
   gap: 4px !important;
   display: flex !important;
   flex-direction: column !important;
@@ -28,6 +63,7 @@ html, body, #root {
   overflow: hidden !important;
   background: transparent !important;
 }
+
 .l2-preview-label,
 .tbm-root .l2-preview-label,
 .da62-root .l2-preview-label,
@@ -44,10 +80,12 @@ html, body, #root {
   padding: 2px 10px !important;
   border: 0 !important;
   border-radius: 999px !important;
-  background: hsl(169 45% 92%) !important;
-  color: hsl(174 55% 24%) !important;
+  background: var(--l2-teal-soft) !important;
+  color: var(--l2-teal) !important;
   flex-shrink: 0 !important;
 }
+
+/* ---------- 16:9 PLAYER SHELL ---------- */
 .l2-shell,
 .l2-shell--lesson,
 .tbm-root .l2-shell,
@@ -66,6 +104,9 @@ html, body, #root {
   overflow: hidden !important;
   margin: 0 auto !important;
   border-radius: 6px !important;
+  border: 1px solid hsl(25 16% 86%);
+  background: var(--l2-bg-body);
+  box-shadow: 0 1px 4px hsl(20 20% 10% / 0.06);
 }
 
 .l2-cover-frame,
@@ -74,9 +115,21 @@ html, body, #root {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   height: 100% !important;
+  width: 100% !important;
+}
+
+.l2-cover-frame .pt-slide-cover {
+  height: 100% !important;
+  padding: clamp(25px, 7vw, 76px) !important;
 }
 
 @media (max-width: 650px) {
+  .l2-preview,
+  .tbm-root.l2-preview,
+  .da62-root.l2-preview,
+  .l2-electrical-module.l2-preview {
+    padding: 0 !important;
+  }
   .l2-shell,
   .l2-shell--lesson,
   .tbm-root .l2-shell,
@@ -90,32 +143,117 @@ html, body, #root {
     flex: 1 1 auto !important;
     height: 100% !important;
     max-height: 100dvh !important;
+    border-radius: 0 !important;
   }
 }
 
-/* TYPOGRAPHY */
-.l2-text, .l2-list-item, .tbm-root .l2-text, .tbm-root .l2-list-item, .da62-root .l2-text, .da62-root .l2-list-item {
-  font-family: var(--app-font-sans) !important;
-  font-size: 14.5px !important;
-  line-height: 1.55 !important;
-}
-.l2-choice, .tbm-root .l2-choice, .da62-root .l2-choice {
-  font-family: var(--app-font-sans) !important;
-  font-size: 14px !important;
-  line-height: 1.5 !important;
-  padding: 8px 10px !important;
-}
-.l2-accordion-trigger, .tbm-root .l2-accordion-trigger, .da62-root .l2-accordion-trigger {
-  min-height: 36px !important;
-  padding: 8px 12px !important;
-  gap: 12px !important;
-  font-family: var(--app-font-sans) !important;
-  font-size: 14.5px !important;
-  font-weight: 700 !important;
-  line-height: 1.3 !important;
+/* ---------- HEADER BAR (BLACK LOGO LEFT + PLAIN DARK INTER TOPIC RIGHT) ---------- */
+.l2-content-header {
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid hsl(25 16% 88%) !important;
 }
 
-/* LOCKED WEATHER HAZARDS STICKY CONTROLS-ONLY AUDIO BAR */
+[data-testid="lesson-title"],
+.l2-content-header [data-testid="lesson-title"],
+.l2-header-topic {
+  font-family: var(--app-font-sans) !important;
+  font-weight: 500 !important;
+  font-size: clamp(12px, 1.35vw, 15px) !important;
+  line-height: 1.2 !important;
+  color: hsl(9 18.9% 7.3%) !important;
+  text-align: right !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ---------- ARTICLE + NATIVE SCROLLABLE BODY ---------- */
+.da62-article,
+.l2-article {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: var(--l2-bg-body) !important;
+}
+
+.l2-body,
+.da62-fit-box.l2-body {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  padding: 12px var(--l2-pad-x) 16px var(--l2-pad-x) !important;
+  background: var(--l2-bg-body) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--l2-teal-mid) transparent !important;
+}
+
+.l2-body::-webkit-scrollbar,
+.da62-fit-box.l2-body::-webkit-scrollbar {
+  width: 8px;
+}
+.l2-body::-webkit-scrollbar-track,
+.da62-fit-box.l2-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.l2-body::-webkit-scrollbar-thumb,
+.da62-fit-box.l2-body::-webkit-scrollbar-thumb {
+  background: var(--l2-teal-mid);
+  border-radius: 999px;
+}
+
+.l2-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.da62-unit {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.da62-measure {
+  position: absolute !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  inset: 0 auto auto 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
+  z-index: -1 !important;
+}
+
+/* ---------- LOCKED WEATHER HAZARDS STICKY CONTROLS-ONLY AUDIO BAR ---------- */
+/* Identical horizontal alignment whether rendered inside .l2-body or as .tbm-audio-dock */
+.tbm-audio-dock {
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 8px var(--l2-pad-x) 4px var(--l2-pad-x) !important;
+  background: var(--l2-bg-body) !important;
+  border: 0 !important;
+}
+
+.l2-body > .tbm-audio-dock {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 3 !important;
+  padding: 0 0 8px 0 !important;
+}
+
 .l2-content:not(.da62-measure) > .da62-unit:has(> .l2-audio),
 .l2-body > .l2-audio,
 .l2-audio,
@@ -124,17 +262,22 @@ html, body, #root {
   position: sticky !important;
   top: 0 !important;
   z-index: 3 !important;
+  width: 100% !important;
   margin: 0 !important;
   padding: 0 0 4px 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: hsl(30 22% 98%) !important;
+  background: var(--l2-bg-body) !important;
+  box-shadow: none !important;
 }
+
 .l2-audio-caption,
 .l2-audio-duration {
   display: none !important;
 }
+
 .l2-audio audio,
+.tbm-audio-dock audio,
 .tbm-root .l2-audio audio,
 .da62-root .l2-audio audio {
   display: block !important;
@@ -145,130 +288,327 @@ html, body, #root {
   padding: 0 !important;
 }
 
-/* KC BUTTONS */
-.l2-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border: 1px solid hsl(174 55% 24%);
-  border-radius: 6px;
-  background: hsl(174 55% 24%);
-  color: #fff;
-  font-family: var(--app-font-sans);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.l2-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.l2-btn--secondary {
-  background: transparent;
-  color: hsl(174 55% 24%);
-}
-
-/* LOCKED ACCORDION POPOUT MODAL */
-.l2-accordion { gap: 6px; }
-.l2-accordion .l2-accordion-item { display: flex; }
-@media (min-width: 651px) {
-  .l2-accordion--columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.tbm-procedure-popout {
-  position: fixed; inset: 0; margin: auto; padding: 0; width: min(960px, calc(100vw - 32px));
-  max-width: none; max-height: calc(100dvh - 32px); overflow: hidden;
-  border: 1px solid hsl(25 16% 84%); border-radius: 10px;
-  background: hsl(30 29% 99%); color: hsl(10 17% 16%); box-shadow: 0 20px 70px #0005;
-  font-family: var(--app-font-sans);
-}
-.tbm-procedure-popout::backdrop { background: hsl(210 20% 8% / .75); }
-.tbm-procedure-popout-frame { display: flex; flex-direction: column; max-height: calc(100dvh - 34px); }
-.tbm-procedure-popout header { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid hsl(25 16% 84%); flex-shrink: 0; }
-.tbm-procedure-popout h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; font-family: var(--app-font-sans); }
-.tbm-procedure-popout header button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid hsl(25 16% 84%); border-radius: 6px; background: transparent; cursor: pointer; color: hsl(10 17% 16%); }
-.tbm-procedure-popout header button:hover { background: hsl(30 25% 94%); }
-.tbm-procedure-popout-body {
-  min-height: 0; padding: 16px 18px; overflow-y: auto; overflow-x: hidden;
-  scrollbar-gutter: stable; scrollbar-width: thin;
-  scrollbar-color: hsl(174 52% 38%) transparent;
-  overscroll-behavior-y: auto;
-}
-.tbm-procedure-popout-body::-webkit-scrollbar { width: 8px; }
-.tbm-procedure-popout-body::-webkit-scrollbar-track { background: transparent; }
-.tbm-procedure-popout-body::-webkit-scrollbar-thumb { background: hsl(174 52% 38%); border-radius: 999px; }
-.tbm-procedure-popout .l2-accordion-panel { padding: 0; font-size: 14.5px; line-height: 1.55; }
-
-/* ==========================================================================
-   LOCKED GOLD STANDARD POP-OUT TYPOGRAPHY (v1.1.1)
-   Overrides Rise 360 inline style="font-size: ..." / line-height on <p>/<span>/<li>
-   so every pop-out modal has identical, consistent Inter 14.5px typography.
-   ========================================================================== */
-.tbm-procedure-popout-frame header h2,
-.tbm-procedure-popout-frame header h2 * {
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
-  font-size: 18px !important;
+/* ---------- SLIDE TITLES & PROPORTIONAL INTER TYPOGRAPHY ---------- */
+.l2-impact,
+.l2-impact p,
+.da62-section-heading,
+.da62-section-heading p,
+.l2-heading {
+  margin: 0 0 4px 0 !important;
+  padding: 0 !important;
+  font-family: var(--app-font-sans) !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
-  margin: 0 !important;
+  font-size: clamp(18px, 2vw, 22px) !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.025em !important;
+  color: hsl(9 19% 12%) !important;
+  text-align: left !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
 }
 
-.tbm-procedure-popout-body,
-.tbm-procedure-popout-body p,
-.tbm-procedure-popout-body span,
-.tbm-procedure-popout-body div,
-.tbm-procedure-popout-body li,
-.tbm-procedure-popout-body strong,
-.tbm-procedure-popout-body em,
-.tbm-procedure-popout-body td,
-.tbm-procedure-popout-body th {
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+@media (max-width: 650px), (max-height: 480px) {
+  .l2-impact,
+  .l2-impact p,
+  .da62-section-heading,
+  .da62-section-heading p,
+  .l2-heading {
+    font-size: 18px !important;
+  }
+}
+
+.l2-text,
+.l2-list-item,
+.tbm-root .l2-text,
+.tbm-root .l2-list-item,
+.da62-root .l2-text,
+.da62-root .l2-list-item {
+  font-family: var(--app-font-sans) !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+  color: var(--l2-ink-muted) !important;
+  text-align: left !important;
+}
+
+.l2-text h2 {
+  margin: 6px 0 6px 0 !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--l2-ink) !important;
+  text-align: left !important;
+}
+
+.l2-text h3 {
+  margin: 6px 0 4px 0 !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: var(--l2-teal) !important;
+  text-align: left !important;
+}
+
+.l2-text p,
+.l2-text span,
+.l2-text li,
+.l2-text strong,
+.l2-text em,
+.l2-text td,
+.l2-text th,
+.l2-note p,
+.l2-note span,
+.l2-note li,
+.l2-list-item p,
+.l2-list-item span,
+.l2-list-item strong,
+.l2-list-item em {
+  font-family: var(--app-font-sans) !important;
   font-size: 14.5px !important;
   line-height: 1.55 !important;
 }
 
-.tbm-procedure-popout-body p {
-  margin: 0 0 10px 0 !important;
+.l2-text p {
+  margin: 0 0 8px 0 !important;
 }
-
-.tbm-procedure-popout-body p:last-child {
+.l2-text p:last-child {
   margin-bottom: 0 !important;
 }
 
-.tbm-procedure-popout-body ul {
+.l2-text [style*="font-size"],
+.l2-note [style*="font-size"],
+.l2-list-item [style*="font-size"] {
+  font-size: inherit !important;
+}
+
+.l2-text strong,
+.l2-text b,
+.l2-note strong,
+.l2-note b,
+.l2-list-item strong,
+.l2-list-item b {
+  font-weight: 700 !important;
+}
+
+/* ---------- CLEAN BULLETED & NUMBERED LISTS (ZERO DOUBLE-BOX CLUTTER) ---------- */
+.l2-text ul,
+.l2-content ul:not(.l2-list),
+.l2-list-item ul {
   list-style: disc !important;
-  padding-left: 20px !important;
-  margin: 8px 0 10px 0 !important;
+  margin: 6px 0 8px 0 !important;
+  padding: 0 0 0 20px !important;
+  border: 0 !important;
+  background: transparent !important;
 }
 
-.tbm-procedure-popout-body ol {
+.l2-text ol,
+.l2-content ol:not(.l2-list) {
   list-style: decimal !important;
-  padding-left: 20px !important;
-  margin: 8px 0 10px 0 !important;
+  margin: 6px 0 8px 0 !important;
+  padding: 0 0 0 20px !important;
+  border: 0 !important;
+  background: transparent !important;
 }
 
-.tbm-procedure-popout-body li {
-  margin-bottom: 4px !important;
+.l2-text li,
+.l2-content ul:not(.l2-list) li,
+.l2-content ol:not(.l2-list) li {
+  margin: 0 0 5px 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
 }
 
-.tbm-procedure-popout-body li p {
+.l2-list {
+  display: grid !important;
+  gap: 6px !important;
+  margin: 4px 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.l2-list-item {
+  display: grid !important;
+  grid-template-columns: 14px minmax(0, 1fr) !important;
+  gap: 8px !important;
+  align-items: start !important;
   margin: 0 !important;
+  padding: 0 !important;
 }
 
-.tbm-procedure-popout-body .tbm-popout-audio {
-  margin: 0 0 12px 0;
+.l2-list-bullet {
+  color: var(--l2-teal-mid) !important;
+  font-weight: 700 !important;
+  line-height: 1.55 !important;
 }
 
-.tbm-procedure-popout-body .tbm-popout-audio .l2-audio {
-  position: static;
-  padding: 0;
-  margin: 0;
-  background: transparent;
+.l2-list-number {
+  color: var(--l2-teal) !important;
+  font: 700 12.5px/1.65 var(--app-font-mono) !important;
 }
 
-/* ==========================================================================
-   LOCKED GOLD STANDARD REVIEWED BUTTON HIGHLIGHT & COMPLETION SLIDE (v1.2.0)
-   Once any pop-out button (Accordion, Tabs, Steps/Timeline, Flashcards) is
-   clicked, it highlights cleanly in teal with a subtle reviewed check so the
-   learner always knows which buttons have been reviewed.
-   ========================================================================== */
+.l2-list-copy {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* ---------- CALLOUTS / NOTES ---------- */
+.l2-note,
+.l2-statement {
+  margin: 2px 0 !important;
+  padding: 10px 14px !important;
+  border: 1px solid hsl(25 16% 87%) !important;
+  border-left: 3px solid var(--l2-teal-mid) !important;
+  border-radius: 6px !important;
+  background: var(--l2-bg-card) !important;
+  color: var(--l2-ink-muted) !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+}
+
+/* ---------- IMAGES, GALLERIES & LIGHTBOX ZOOM ---------- */
+.l2-image-button {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  cursor: zoom-in !important;
+}
+
+.l2-image {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: min(260px, 42dvh) !important;
+  object-fit: contain !important;
+  border-radius: 5px !important;
+}
+
+.l2-image-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.l2-image-gallery-caption {
+  margin-top: 6px !important;
+  color: var(--l2-ink-muted) !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  text-align: center;
+}
+
+.l2-image-zoom {
+  position: fixed !important;
+  z-index: 60 !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 20px !important;
+  border: 0 !important;
+  background: hsl(210 20% 8% / 0.9) !important;
+  cursor: zoom-out !important;
+}
+
+.l2-image-zoom img {
+  width: min(1680px, 96vw) !important;
+  height: auto !important;
+  max-height: 90vh !important;
+  object-fit: contain !important;
+}
+
+.l2-video video {
+  display: block !important;
+  width: 100% !important;
+  max-height: min(320px, 50dvh) !important;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #111;
+}
+
+.l2-media-error {
+  margin: 8px 0 0 !important;
+  color: hsl(2 46% 39%) !important;
+  font-size: 13px !important;
+}
+
+/* ---------- ACCORDIONS, FLASHCARDS & POP-OUT MODALS ---------- */
+.l2-accordion {
+  display: grid !important;
+  gap: 6px !important;
+}
+
+@media (min-width: 651px) {
+  .l2-accordion--columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+.l2-accordion-item {
+  display: flex !important;
+  border: 1px solid var(--l2-border) !important;
+  border-radius: 6px !important;
+  background: var(--l2-bg-card) !important;
+  overflow: hidden;
+}
+
+.l2-accordion-trigger,
+.tbm-root .l2-accordion-trigger,
+.da62-root .l2-accordion-trigger {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--l2-ink) !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+}
+
+.l2-accordion-trigger:hover {
+  background: hsl(30 24% 95%) !important;
+}
+
+.l2-flashcards {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.l2-flashcard {
+  display: grid !important;
+  min-height: 120px !important;
+  place-items: center !important;
+  padding: 16px !important;
+  border: 1px solid var(--l2-border) !important;
+  border-radius: 8px !important;
+  background: linear-gradient(145deg, hsl(31 33% 99%), hsl(28 27% 94%)) !important;
+  color: var(--l2-ink) !important;
+  cursor: pointer !important;
+  text-align: center !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+}
+
 .l2-accordion-trigger[data-reviewed="true"],
 .l2-flashcard[data-reviewed="true"] {
   background: hsl(169 48% 93%) !important;
@@ -293,7 +633,7 @@ html, body, #root {
 }
 
 .l2-flashcard[data-reviewed="true"] {
-  position: relative;
+  position: relative !important;
 }
 
 .l2-flashcard[data-reviewed="true"]::after {
@@ -313,7 +653,238 @@ html, body, #root {
   font-weight: 700;
 }
 
-/* Standardized Gold Completion Slide (cover-matched layout, no checkmark, compact Restart button) */
+.tbm-procedure-popout {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  padding: 0 !important;
+  width: min(920px, calc(100vw - 32px)) !important;
+  max-width: none !important;
+  max-height: calc(100dvh - 32px) !important;
+  overflow: hidden !important;
+  border: 1px solid var(--l2-border) !important;
+  border-radius: 10px !important;
+  background: var(--l2-bg-card) !important;
+  color: var(--l2-ink) !important;
+  box-shadow: 0 20px 70px #0005 !important;
+  font-family: var(--app-font-sans) !important;
+}
+
+.tbm-procedure-popout::backdrop {
+  background: hsl(210 20% 8% / 0.75) !important;
+}
+
+.tbm-procedure-popout-frame {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: calc(100dvh - 34px) !important;
+}
+
+.tbm-procedure-popout header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 14px 18px !important;
+  border-bottom: 1px solid var(--l2-border) !important;
+  flex-shrink: 0 !important;
+}
+
+.tbm-procedure-popout-frame header h2,
+.tbm-procedure-popout-frame header h2 * {
+  flex: 1 !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+}
+
+.tbm-procedure-popout header button {
+  display: grid !important;
+  place-items: center !important;
+  flex-shrink: 0 !important;
+  width: 38px !important;
+  height: 38px !important;
+  border: 1px solid var(--l2-border) !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  color: var(--l2-ink) !important;
+}
+
+.tbm-procedure-popout header button:hover {
+  background: hsl(30 25% 94%) !important;
+}
+
+.tbm-procedure-popout-body {
+  min-height: 0 !important;
+  padding: 16px 18px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--l2-teal-mid) transparent !important;
+  overscroll-behavior-y: auto !important;
+}
+
+.tbm-procedure-popout-body::-webkit-scrollbar { width: 8px; }
+.tbm-procedure-popout-body::-webkit-scrollbar-track { background: transparent; }
+.tbm-procedure-popout-body::-webkit-scrollbar-thumb { background: var(--l2-teal-mid); border-radius: 999px; }
+
+.tbm-procedure-popout-body,
+.tbm-procedure-popout-body p,
+.tbm-procedure-popout-body span,
+.tbm-procedure-popout-body div,
+.tbm-procedure-popout-body li,
+.tbm-procedure-popout-body strong,
+.tbm-procedure-popout-body em,
+.tbm-procedure-popout-body td,
+.tbm-procedure-popout-body th {
+  font-family: var(--app-font-sans) !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+}
+
+.tbm-procedure-popout-body p { margin: 0 0 10px 0 !important; }
+.tbm-procedure-popout-body p:last-child { margin-bottom: 0 !important; }
+.tbm-procedure-popout-body ul { list-style: disc !important; padding-left: 20px !important; margin: 8px 0 10px 0 !important; }
+.tbm-procedure-popout-body ol { list-style: decimal !important; padding-left: 20px !important; margin: 8px 0 10px 0 !important; }
+.tbm-procedure-popout-body li { margin-bottom: 4px !important; }
+.tbm-procedure-popout-body li p { margin: 0 !important; }
+.tbm-procedure-popout-body .tbm-popout-audio { margin: 0 0 12px 0 !important; padding: 0 !important; }
+.tbm-procedure-popout-body .tbm-popout-audio .l2-audio { position: static !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+.tbm-procedure-popout .l2-accordion-panel { padding: 0 !important; font-size: 14.5px !important; line-height: 1.55 !important; }
+
+/* ---------- KNOWLEDGE CHECKS & INTERACTIVE CHECKS ---------- */
+.l2-check {
+  padding: 14px 16px !important;
+  border: 1px solid var(--l2-border) !important;
+  border-radius: 8px !important;
+  background: var(--l2-bg-card) !important;
+}
+
+.l2-check-title {
+  margin: 0 0 10px 0 !important;
+  color: var(--l2-ink) !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.38 !important;
+}
+
+.l2-check-title p { margin: 0 !important; }
+
+.l2-check-prompt {
+  margin: 0 0 10px 0 !important;
+  font-size: 13.5px !important;
+  color: var(--l2-ink-muted) !important;
+}
+
+.l2-choices {
+  display: grid !important;
+  gap: 7px !important;
+}
+
+.l2-choice,
+.tbm-root .l2-choice,
+.da62-root .l2-choice {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  padding: 8px 10px !important;
+  border: 1px solid hsl(25 14% 83%) !important;
+  border-radius: 5px !important;
+  background: var(--l2-bg-body) !important;
+  color: var(--l2-ink-muted) !important;
+  cursor: pointer !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+
+.l2-choice p { margin: 0 !important; }
+
+.l2-match-row {
+  display: grid !important;
+  grid-template-columns: minmax(90px, 0.55fr) minmax(0, 1.5fr) !important;
+  gap: 12px !important;
+  align-items: center !important;
+  padding: 8px 0 !important;
+  border-bottom: 1px solid hsl(25 15% 88%) !important;
+}
+
+.l2-match-term {
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  color: var(--l2-ink) !important;
+}
+
+.l2-match-select {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 6px 10px !important;
+  border: 1px solid hsl(25 14% 78%) !important;
+  border-radius: 5px !important;
+  background: var(--l2-bg-card) !important;
+  color: var(--l2-ink) !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14px !important;
+}
+
+.l2-check-actions {
+  display: flex !important;
+  gap: 8px !important;
+  margin-top: 12px !important;
+}
+
+.l2-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 7px 14px !important;
+  border: 1px solid var(--l2-teal) !important;
+  border-radius: 6px !important;
+  background: var(--l2-teal) !important;
+  color: #ffffff !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.l2-btn:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}
+
+.l2-btn--secondary {
+  background: transparent !important;
+  color: var(--l2-teal) !important;
+}
+
+.l2-feedback {
+  margin: 12px 0 0 0 !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  color: hsl(174 47% 25%) !important;
+}
+
+/* ---------- FOOTER & EMPTY GATE COLLAPSE ---------- */
+.l2-footer {
+  flex-shrink: 0 !important;
+}
+
+.l2-gate:empty,
+.m02-fit-gate:empty {
+  display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* ---------- COVER-MATCHED GOLD COMPLETION SLIDE ---------- */
 .l2-gold-completion,
 .tbm-root .l2-gold-completion,
 .da62-root .l2-gold-completion {
@@ -328,7 +899,7 @@ html, body, #root {
   text-align: left !important;
   background: linear-gradient(115deg, hsl(204 36% 17%), hsl(212 42% 9%) 66%, hsl(177 42% 16%)) !important;
   color: #f6f5f3 !important;
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-family: var(--app-font-sans) !important;
 }
 
 .l2-gold-completion::before {
@@ -367,7 +938,7 @@ html, body, #root {
 }
 
 .l2-gold-completion-kicker {
-  font-family: var(--app-font-mono, "Space Mono", monospace) !important;
+  font-family: var(--app-font-mono) !important;
   font-size: 10px !important;
   font-weight: 400 !important;
   line-height: 1.5 !important;
@@ -380,7 +951,7 @@ html, body, #root {
 .tbm-root .l2-gold-completion h2,
 .da62-root .l2-gold-completion h2 {
   margin: clamp(5px, 1vw, 13px) 0 0 !important;
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-family: var(--app-font-sans) !important;
   font-size: clamp(21px, 3.6vw, 38px) !important;
   font-weight: 800 !important;
   line-height: 1.1 !important;
@@ -405,9 +976,9 @@ html, body, #root {
   padding: 0 16px !important;
   border-radius: 6px !important;
   border: 0 !important;
-  background: hsl(174 55% 24%) !important;
+  background: var(--l2-teal) !important;
   color: #ffffff !important;
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-family: var(--app-font-sans) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
@@ -423,120 +994,17 @@ html, body, #root {
 }
 
 @media (max-width: 650px) {
-  .l2-gold-completion-scrim {
-    padding: 24px 18px 76px !important;
-  }
+  .l2-gold-completion-scrim { padding: 24px 18px 76px !important; }
   .l2-gold-completion h2,
   .tbm-root .l2-gold-completion h2,
-  .da62-root .l2-gold-completion h2 {
-    max-width: 100%;
-    overflow-wrap: break-word;
-  }
+  .da62-root .l2-gold-completion h2 { max-width: 100%; overflow-wrap: break-word; }
   .l2-gold-completion .l2-gold-completion-restart,
-  .l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart {
-    right: 18px !important;
-    bottom: 18px !important;
-  }
+  .l2-electrical-completion.l2-gold-completion button.l2-gold-completion-restart { right: 18px !important; bottom: 18px !important; }
 }
 
 @media (max-height: 480px) {
-  .l2-gold-completion-scrim {
-    padding: 14px 28px 60px !important;
-  }
+  .l2-gold-completion-scrim { padding: 14px 28px 60px !important; }
   .l2-gold-completion h2,
   .tbm-root .l2-gold-completion h2,
-  .da62-root .l2-gold-completion h2 {
-    font-size: 24px !important;
-  }
-}
-
-/* ==========================================================================
-   LOCKED GOLD STANDARD HEADER, SLIDE TITLES, BODY OVERRIDES & GATES (v1.3.0)
-   ========================================================================== */
-/* Upper-right current lesson title: Inter 500, 12-15px, dark ink, right-aligned, no pill/box/border */
-[data-testid="lesson-title"],
-.l2-content-header [data-testid="lesson-title"],
-.l2-header-topic {
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
-  font-weight: 500 !important;
-  font-size: clamp(12px, 1.35vw, 15px) !important;
-  line-height: 1.2 !important;
-  color: hsl(9 18.9% 7.3%) !important;
-  text-align: right !important;
-  background: transparent !important;
-  border: 0 !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-/* Slide content titles (impact titles & section headings): Inter 700, 18-22px, left-aligned, no teal underline */
-.l2-impact,
-.l2-impact p,
-.da62-section-heading,
-.da62-section-heading p,
-.l2-heading,
-.l2-text h2,
-.l2-text h3 {
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
-  font-weight: 700 !important;
-  font-size: clamp(18px, 2vw, 22px) !important;
-  line-height: 1.18 !important;
-  letter-spacing: -0.025em !important;
-  color: hsl(9 19% 12%) !important;
-  text-align: left !important;
-  border-bottom: 0 !important;
-}
-
-@media (max-width: 650px), (max-height: 480px) {
-  .l2-impact,
-  .l2-impact p,
-  .da62-section-heading,
-  .da62-section-heading p,
-  .l2-heading,
-  .l2-text h2,
-  .l2-text h3 {
-    font-size: 18px !important;
-  }
-}
-
-/* Main slide body inline Rise font-size/line-height protection + bulleted vertical lists */
-.l2-text p,
-.l2-text span,
-.l2-text li,
-.l2-text strong,
-.l2-text em,
-.l2-text td,
-.l2-text th,
-.l2-list-item p,
-.l2-list-item span,
-.l2-list-item strong,
-.l2-list-item em {
-  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
-  font-size: 14.5px !important;
-  line-height: 1.55 !important;
-}
-
-.l2-text ul,
-.l2-content ul,
-.l2-list-item ul {
-  list-style: disc !important;
-  padding-left: 20px !important;
-  margin: 8px 0 10px 0 !important;
-}
-
-.l2-text ol,
-.l2-content ol:not(.l2-list) {
-  list-style: decimal !important;
-  padding-left: 20px !important;
-  margin: 8px 0 10px 0 !important;
-}
-
-/* Collapse empty bottom gate/status bars so no unused white bar ever appears */
-.l2-gate:empty,
-.m02-fit-gate:empty {
-  display: none !important;
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  .da62-root .l2-gold-completion h2 { font-size: 24px !important; }
 }
