@@ -7,6 +7,7 @@ import { useAudioExcerpt } from './useAudioExcerpt';
 
 export type SourceBlock = Record<string, any>;
 export type AssetMap = Record<string, string>;
+export type CheckResponseState = Record<string, any>;
 export type PopoutAudioConfig = {
   hasButtonClip: (id: string) => boolean;
   isButtonCompleted?: (id: string) => boolean;
@@ -949,6 +950,7 @@ export function RiseBlock({
   block,
   markVisited,
   assetUrls = {},
+  audioDurations: _audioDurations,
   useSourceFeedbackMode = false,
   measure = false,
   voUnlocked = false,
@@ -968,6 +970,7 @@ export function RiseBlock({
   block: SourceBlock;
   markVisited: (id: string) => void;
   assetUrls?: AssetMap;
+  audioDurations?: Record<string, number | string>;
   useSourceFeedbackMode?: boolean;
   measure?: boolean;
   voUnlocked?: boolean;
