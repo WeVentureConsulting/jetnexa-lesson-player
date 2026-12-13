@@ -948,13 +948,13 @@ export function AccordionPageProvider({ children }: { children: ReactNode }) {
 
 const RiseAssetContext = createContext<AssetMap>({});
 
-export function RiseAssetProvider({ assets, urls, assetUrls, children }: { assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; children: React.ReactNode }) {
+export function RiseAssetProvider({ assets, urls, assetUrls, durations: _durations, children }: { assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; durations?: Record<string, number | string>; children: React.ReactNode }) {
   const value = assets || urls || assetUrls || {};
   return <RiseAssetContext.Provider value={value}>{children}</RiseAssetContext.Provider>;
 }
 
 export function cleanPresentationHtml(html: string): string {
-  return cleanHtml(html);
+  return cleanText(html);
 }
 
 export function RiseImage({ block, assets, src, alt = '', caption }: { block?: SourceBlock; assets?: AssetMap; src?: string; alt?: string; caption?: string }) {
@@ -966,6 +966,7 @@ export function RiseImage({ block, assets, src, alt = '', caption }: { block?: S
 }
 
 export function LockedTopAudioBar(props: {
+  [key: string]: any;
   src?: string;
   url?: string;
   slideKey?: string;
@@ -980,8 +981,8 @@ export function LockedTopAudioBar(props: {
   if (!audioSrc) return null;
   return (
     <GoldAudioBar
-      src={audioSrc}
-      slideKey={props.slideKey || props.clipKey || audioSrc}
+      url={audioSrc}
+      clipId={props.slideKey || props.clipKey || audioSrc}
       alreadyCompleted={Boolean(props.alreadyCompleted ?? props.completed)}
       onComplete={props.onComplete || props.onAudioComplete}
     />
