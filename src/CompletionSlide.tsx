@@ -2,17 +2,22 @@ export interface CompletionSlideProps {
   title: string;
   onRestart: () => void;
   restartLabel?: string;
+  kicker?: string;
+  logoUrl?: string;
 }
 
 /**
  * Locked Gold Standard Final / Completion Slide:
- * - Centered inside the 16:9 player shell
- * - Clear completion badge, "{title} is Complete" heading, and Restart button
+ * - Formatted to match the cover slide (dark gradient + subtle grid + bottom scrim)
+ * - No checkmark badge
+ * - Bottom-left kicker + "{title} is Complete" heading, compact bottom-right Restart button
  */
 export default function CompletionSlide({
   title,
   onRestart,
   restartLabel = 'Restart',
+  kicker = 'Module Complete',
+  logoUrl,
 }: CompletionSlideProps) {
   return (
     <section
@@ -20,8 +25,11 @@ export default function CompletionSlide({
       aria-labelledby="gold-completion-title"
       data-testid="module-completion-slide"
     >
-      <div className="l2-gold-completion-badge" aria-hidden="true">✓</div>
-      <h2 id="gold-completion-title">{title} is Complete</h2>
+      <div className="l2-gold-completion-scrim">
+        {logoUrl ? <img className="l2-gold-completion-logo" src={logoUrl} alt="" /> : null}
+        {kicker ? <span className="l2-gold-completion-kicker">{kicker}</span> : null}
+        <h2 id="gold-completion-title">{title} is Complete</h2>
+      </div>
       <button
         type="button"
         className="l2-btn l2-gold-completion-restart"
