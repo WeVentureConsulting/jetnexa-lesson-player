@@ -20,6 +20,60 @@ export type PopoutAudioConfig = {
   completedIds?: Set<string>;
   onPopoutOpenChange?: (open: boolean) => void;
 };
+export type VoRange = [number, number];
+export type ButtonAudioConfig = {
+  source: string;
+  ranges: Record<string, VoRange>;
+  completed: Set<string>;
+  onSelect?: (id: string) => void;
+  onPlay?: (id: string) => void;
+  onEnded?: (id: string) => void;
+  onClose?: () => void;
+};
+
+function ButtonRangeAudioBar({
+  id,
+  title,
+  source,
+  range,
+  completed,
+  onPlay,
+  onComplete,
+  onUnavailable,
+}: {
+  id: string;
+  title: string;
+  source: string;
+  range: VoRange;
+  completed: boolean;
+  onPlay?: () => void;
+  onComplete: () => void;
+  onUnavailable: () => void;
+}) {
+  const playback = useAudioExcerpt(source, { start: range[0], end: range[1] });
+  const onUnavailableRef = useRef(onUnavailable);
+  onUnavailableRef.current = onUnavailable;
+  useEffect(() => {
+    if (playback.error) onUnavailableRef.current();
+  }, [playback.error]);
+  return (
+    <div className="l2-audio l2-popout-audio">
+      <GoldAudioBar
+        source={playback.url}
+        blockId={id}
+        testId={`button-audio-${id}`}
+        voUnlocked={completed}
+        autoStartDelayMs={300}
+        ariaLabel={`Narration for ${plainText(title)}`}
+        ariaBusy={Boolean(!playback.url && !playback.error)}
+        onAudioPlay={onPlay}
+        onVoComplete={onComplete}
+        onError={() => onUnavailableRef.current()}
+      />
+      {playback.error && <p className="l2-media-error" role="alert">{playback.error}</p>}
+    </div>
+  );
+}
 
 export function shuffleItems<T>(items: T[]): T[] {
   const copy = [...items];
@@ -200,12 +254,24 @@ function Multimedia({
   measure,
   voUnlocked = false,
   onVoComplete,
+  overrideRanges,
+  autoPlay = true,
+  audioRefCallback,
+  onAudioPlay,
+  onClipEnded,
+  trackLabel,
 }: {
   block: SourceBlock;
   assets: AssetMap;
   measure: boolean;
   voUnlocked?: boolean;
   onVoComplete?: (id: string) => void;
+  overrideRanges?: VoRange[];
+  autoPlay?: boolean;
+  audioRefCallback?: (el: HTMLAudioElement | null) => void;
+  onAudioPlay?: () => void;
+  onClipEnded?: () => void;
+  trackLabel?: string;
 }) {
   const item = block.items?.[0];
   const isVideo = block.variant === 'video';
@@ -217,7 +283,8 @@ function Multimedia({
   const primarySource = key ? mediaUrl(key, assets) : '';
   const alternateSource = media?.url && media.url !== key ? mediaUrl(media.url, assets) : '';
   const source = usingAlternate && alternateSource ? alternateSource : primarySource;
-  const excerpt = !isVideo && !measure ? media?.excerpt : undefined;
+  const overrideExcerpt = overrideRanges?.[0] ? { start: overrideRanges[0][0], end: overrideRanges[0][1] } : undefined;
+  const excerpt = !isVideo && !measure ? (overrideExcerpt ?? media?.excerpt) : undefined;
   const playback = useAudioExcerpt(source, excerpt);
   const onUnavailableRef = useRef<(() => void) | undefined>(block.onAudioUnavailable);
   onUnavailableRef.current = block.onAudioUnavailable;
@@ -262,19 +329,23 @@ function Multimedia({
   const completed = Boolean(block.audioCompleted || voUnlocked);
   const handleComplete = () => {
     block.onAudioComplete?.();
-    onVoComplete?.(block.id);
+    if (onClipEnded) onClipEnded();
+    else onVoComplete?.(block.id);
   };
   return (
-    <section className="l2-block l2-audio">
+    <section className="l2-block l2-audio" data-vo-track={trackLabel}>
       <GoldAudioBar
         source={playback.url}
         blockId={block.id}
         measure={measure}
         voUnlocked={completed}
+        autoPlay={autoPlay}
         autoStartDelayMs={block.audioAutoStartDelayMs ?? 1000}
         pausedByPopout={Boolean(block.audioPausedByPopout)}
-        ariaLabel={block.audioAriaLabel ?? 'Narration for this slide'}
+        ariaLabel={trackLabel ?? block.audioAriaLabel ?? 'Narration for this slide'}
         ariaBusy={Boolean(excerpt && !playback.url && !playback.error)}
+        audioRefCallback={audioRefCallback}
+        onAudioPlay={onAudioPlay}
         onVoComplete={handleComplete}
         onError={excerpt ? () => { setFailed(true); onUnavailableRef.current?.(); } : mediaError}
       />
@@ -423,7 +494,7 @@ function SourceTabs({
   measure?: boolean;
   popoutAudio?: PopoutAudioConfig;
 }) {
-  return <Accordion block={block} onVisited={onVisited} className="l2-source-tabs" assets={assets} measure={measure} popoutAudio={popoutAudio} />;
+  return <Accordion block={block} onVisited={onVisited} className="l2-source-tabs" assets={assets} measure={measure} popoutAudio={effectivePopoutAudio} />;
 }
 
 function SourceSteps({
@@ -829,6 +900,13 @@ export function RiseBlock({
   voUnlocked = false,
   onVoComplete,
   popoutAudio,
+  buttonAudio,
+  overrideRanges,
+  autoPlay = true,
+  audioRefCallback,
+  onAudioPlay,
+  onClipEnded,
+  trackLabel,
 }: {
   block: SourceBlock;
   markVisited: (id: string) => void;
@@ -838,7 +916,48 @@ export function RiseBlock({
   voUnlocked?: boolean;
   onVoComplete?: (id: string) => void;
   popoutAudio?: PopoutAudioConfig;
+  buttonAudio?: ButtonAudioConfig;
+  overrideRanges?: VoRange[];
+  autoPlay?: boolean;
+  audioRefCallback?: (el: HTMLAudioElement | null) => void;
+  onAudioPlay?: () => void;
+  onClipEnded?: () => void;
+  trackLabel?: string;
 }) {
+  const effectivePopoutAudio: PopoutAudioConfig | undefined = useMemo(() => {
+    if (popoutAudio) return popoutAudio;
+    if (!buttonAudio) return undefined;
+    return {
+      hasButtonClip: (id: string) => Boolean(buttonAudio.ranges[id]),
+      isButtonCompleted: (id: string) => buttonAudio.completed.has(id),
+      completedIds: buttonAudio.completed,
+      onPopoutOpenChange: (open: boolean) => {
+        if (!open) buttonAudio.onClose?.();
+      },
+      renderAudio: ({ id, title, completed, onComplete, onUnavailable }) => {
+        const range = buttonAudio.ranges[id];
+        if (!range) return null;
+        return (
+          <ButtonRangeAudioBar
+            id={id}
+            title={title}
+            source={buttonAudio.source}
+            range={range}
+            completed={completed}
+            onPlay={() => {
+              buttonAudio.onSelect?.(id);
+              buttonAudio.onPlay?.(id);
+            }}
+            onComplete={() => {
+              buttonAudio.onEnded?.(id);
+              onComplete();
+            }}
+            onUnavailable={onUnavailable}
+          />
+        );
+      },
+    };
+  }, [popoutAudio, buttonAudio]);
   switch (block.type) {
     case 'preflightPair':
       return <section className={`tbm-preflight-sections ${block.sections.length > 1 ? 'tbm-preflight-sections--paired' : ''} ${block.continuationLayout ? 'tbm-procedure-continuation' : ''}`}>
@@ -846,7 +965,7 @@ export function RiseBlock({
           {section.map((child: SourceBlock) => <div data-source-block={child.sourceId ?? child.id} key={child.id}>
             <RiseBlock block={child} markVisited={markVisited} assetUrls={assetUrls}
               useSourceFeedbackMode={useSourceFeedbackMode} measure={measure}
-              voUnlocked={voUnlocked} onVoComplete={onVoComplete} popoutAudio={popoutAudio} />
+              voUnlocked={voUnlocked} onVoComplete={onVoComplete} popoutAudio={effectivePopoutAudio} />
           </div>)}
         </div>)}
       </section>;
@@ -857,13 +976,13 @@ export function RiseBlock({
     case 'image':
       return block.family === 'gallery' ? <ImageGallery block={block} assets={assetUrls} /> : <ImageBlock block={block} assets={assetUrls} />;
     case 'multimedia':
-      return <Multimedia block={block} assets={assetUrls} measure={measure} voUnlocked={voUnlocked} onVoComplete={onVoComplete} />;
+      return <Multimedia block={block} assets={assetUrls} measure={measure} voUnlocked={voUnlocked} onVoComplete={onVoComplete} overrideRanges={overrideRanges} autoPlay={autoPlay} audioRefCallback={audioRefCallback} onAudioPlay={onAudioPlay} onClipEnded={onClipEnded} trackLabel={trackLabel} />;
     case 'interactive':
       if (block.variant === 'button') return <SourceLinkButtons block={block} />;
-      if (block.variant === 'accordion') return <Accordion block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
-      if (block.family === 'flashcard') return <Flashcards block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
-      if (block.variant === 'tabs') return <SourceTabs block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
-      if (block.variant === 'process' || block.variant === 'timeline') return <SourceSteps block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={popoutAudio} />;
+      if (block.variant === 'accordion') return <Accordion block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={effectivePopoutAudio} />;
+      if (block.family === 'flashcard') return <Flashcards block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={effectivePopoutAudio} />;
+      if (block.variant === 'tabs') return <SourceTabs block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={effectivePopoutAudio} />;
+      if (block.variant === 'process' || block.variant === 'timeline') return <SourceSteps block={block} onVisited={markVisited} assets={assetUrls} measure={measure} popoutAudio={effectivePopoutAudio} />;
       if (block.variant === 'sorting') return <SortingActivity block={block} onComplete={markVisited} measure={measure} />;
       return null;
     case 'knowledgeCheck': {
