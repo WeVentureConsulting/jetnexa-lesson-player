@@ -60,11 +60,17 @@ function ButtonRangeAudioBar({
   return (
     <div className="l2-audio l2-popout-audio">
       <GoldAudioBar
-      source={audioSrc}
-      blockId={props.slideKey || props.clipKey || props.blockId || audioSrc}
-      voUnlocked={Boolean(props.alreadyCompleted ?? props.completed ?? props.voUnlocked)}
-      onVoComplete={() => { props.onComplete?.(); props.onAudioComplete?.(); props.onVoComplete?.(props.blockId || audioSrc); }}
-    />
+        source={playback.url}
+        blockId={id}
+        testId={`button-audio-${id}`}
+        voUnlocked={completed}
+        autoStartDelayMs={300}
+        ariaLabel={`Narration for ${plainText(title)}`}
+        ariaBusy={Boolean(!playback.url && !playback.error)}
+        onAudioPlay={onPlay}
+        onVoComplete={onComplete}
+        onError={() => onUnavailableRef.current()}
+      />
       {playback.error && <p className="l2-media-error" role="alert">{playback.error}</p>}
     </div>
   );
@@ -942,13 +948,13 @@ export function AccordionPageProvider({ children }: { children: ReactNode }) {
 
 const RiseAssetContext = createContext<AssetMap>({});
 
-export function RiseAssetProvider({ assets, urls, assetUrls, durations: _durations, children }: { assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; durations?: Record<string, number | string>; children: React.ReactNode }) {
+export function RiseAssetProvider({ assets, urls, assetUrls, durations: _durations, children }: { assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; durations?: Record<string, number | string>; children: ReactNode }) {
   const value = assets || urls || assetUrls || {};
   return <RiseAssetContext.Provider value={value}>{children}</RiseAssetContext.Provider>;
 }
 
 export function cleanPresentationHtml(html: string): string {
-  return sanitizeHtml(html);
+  return filterPresentationPrompts(html);
 }
 
 export function RiseImage({ block, assets, src, alt = '', caption }: { block?: SourceBlock; assets?: AssetMap; src?: string; alt?: string; caption?: string }) {
@@ -963,22 +969,30 @@ export function LockedTopAudioBar(props: {
   [key: string]: any;
   src?: string;
   url?: string;
+  source?: string;
   slideKey?: string;
   clipKey?: string;
+  blockId?: string;
   alreadyCompleted?: boolean;
   completed?: boolean;
+  voUnlocked?: boolean;
   onComplete?: () => void;
   onAudioComplete?: () => void;
-  label?: string;
+  onVoComplete?: (id: string) => void;
 }) {
-  const audioSrc = props.src || props.url || '';
+  const audioSrc = props.source || props.src || props.url || '';
   if (!audioSrc) return null;
+  const id = props.slideKey || props.clipKey || props.blockId || audioSrc;
   return (
     <GoldAudioBar
-      url={audioSrc}
-      clipId={props.slideKey || props.clipKey || audioSrc}
-      alreadyCompleted={Boolean(props.alreadyCompleted ?? props.completed)}
-      onComplete={props.onComplete || props.onAudioComplete}
+      source={audioSrc}
+      blockId={id}
+      voUnlocked={Boolean(props.alreadyCompleted ?? props.completed ?? props.voUnlocked)}
+      onVoComplete={() => {
+        props.onComplete?.();
+        props.onAudioComplete?.();
+        props.onVoComplete?.(id);
+      }}
     />
   );
 }
