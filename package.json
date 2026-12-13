@@ -1,6 +1,6 @@
 {
   "name": "@jetnexa/lesson-player",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Locked Gold Standard Rise 360 Lesson Player — single source of truth for UI, Weather Hazards audio bar, single-button AccordionPopout modals (Accordions, Tabs, Steps/Timeline, Flashcards), excerpt audio, and randomized KCs.",
   "type": "module",
   "main": "./src/index.ts",

@@ -172,3 +172,70 @@ html, body, #root {
 .tbm-procedure-popout-body::-webkit-scrollbar-track { background: transparent; }
 .tbm-procedure-popout-body::-webkit-scrollbar-thumb { background: hsl(174 52% 38%); border-radius: 999px; }
 .tbm-procedure-popout .l2-accordion-panel { padding: 0; font-size: 14.5px; line-height: 1.55; }
+
+/* ==========================================================================
+   LOCKED GOLD STANDARD POP-OUT TYPOGRAPHY (v1.1.1)
+   Overrides Rise 360 inline style="font-size: ..." / line-height on <p>/<span>/<li>
+   so every pop-out modal has identical, consistent Inter 14.5px typography.
+   ========================================================================== */
+.tbm-procedure-popout-frame header h2,
+.tbm-procedure-popout-frame header h2 * {
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+}
+
+.tbm-procedure-popout-body,
+.tbm-procedure-popout-body p,
+.tbm-procedure-popout-body span,
+.tbm-procedure-popout-body div,
+.tbm-procedure-popout-body li,
+.tbm-procedure-popout-body strong,
+.tbm-procedure-popout-body em,
+.tbm-procedure-popout-body td,
+.tbm-procedure-popout-body th {
+  font-family: var(--app-font-sans, "Inter", sans-serif) !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+}
+
+.tbm-procedure-popout-body p {
+  margin: 0 0 10px 0 !important;
+}
+
+.tbm-procedure-popout-body p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.tbm-procedure-popout-body ul {
+  list-style: disc !important;
+  padding-left: 20px !important;
+  margin: 8px 0 10px 0 !important;
+}
+
+.tbm-procedure-popout-body ol {
+  list-style: decimal !important;
+  padding-left: 20px !important;
+  margin: 8px 0 10px 0 !important;
+}
+
+.tbm-procedure-popout-body li {
+  margin-bottom: 4px !important;
+}
+
+.tbm-procedure-popout-body li p {
+  margin: 0 !important;
+}
+
+.tbm-procedure-popout-body .tbm-popout-audio {
+  margin: 0 0 12px 0;
+}
+
+.tbm-procedure-popout-body .tbm-popout-audio .l2-audio {
+  position: static;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
