@@ -1246,3 +1246,128 @@ a:focus-visible {
   .pt-lesson-footer { padding: 6px 12px !important; }
   .pt-footer-meta { font-size: 10px !important; letter-spacing: 0 !important; }
 }
+
+/* ==========================================================================
+   v2.1.0 RISE 360 QA LOCK-DOWN FIXES
+   ========================================================================== */
+/* Fit header + audio bar + content + footer cleanly inside Rise 360 iframe without outer scrolling */
+.l2-shell,
+.l2-shell--lesson,
+.tbm-root .l2-shell,
+.tbm-root .l2-shell--lesson,
+.da62-root .l2-shell,
+.da62-root .l2-shell--lesson,
+.l2-electrical-module .l2-shell,
+.l2-electrical-module .l2-shell--lesson {
+  width: min(1100px, 100%, calc((100dvh - 34px) * 16 / 9)) !important;
+  height: calc(100dvh - 34px) !important;
+  max-height: calc(100dvh - 34px) !important;
+}
+
+/* Keep hidden pagination measurer completely out of .l2-body scroll height so short slides never get a fake scrollbar */
+.da62-measure {
+  position: fixed !important;
+  left: -99999px !important;
+  top: 0 !important;
+  width: 1000px !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Inline playback speed button beside 40px native <audio> (prevents Chromium 3-dot menu from jumping Rise 360 scroll) */
+.l2-audio-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.l2-audio-row audio {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 40px !important;
+}
+
+.l2-speed-btn {
+  flex: 0 0 auto !important;
+  height: 32px !important;
+  min-width: 46px !important;
+  padding: 0 8px !important;
+  border: 1px solid hsl(25 16% 80%) !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: hsl(174 55% 24%) !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+.l2-speed-btn:hover {
+  background: hsl(169 45% 92%) !important;
+  border-color: hsl(174 52% 42%) !important;
+}
+
+/* Crisp readable 15px Inter body font across desktop and Rise 360 */
+.l2-text,
+.l2-list-item,
+.l2-note,
+.l2-statement,
+.l2-text p,
+.l2-text span,
+.l2-text li,
+.l2-text strong,
+.l2-text em,
+.l2-text td,
+.l2-text th,
+.l2-note p,
+.l2-note span,
+.l2-note li,
+.l2-list-item p,
+.l2-list-item span,
+.l2-list-item strong,
+.l2-list-item em,
+.tbm-root .l2-text,
+.tbm-root .l2-list-item,
+.da62-root .l2-text,
+.da62-root .l2-list-item {
+  font-size: 15px !important;
+  line-height: 1.58 !important;
+}
+
+.l2-impact,
+.l2-impact p,
+.da62-section-heading,
+.da62-section-heading p,
+.l2-heading {
+  font-size: clamp(19px, 2.1vw, 22px) !important;
+}
+
+/* Chronological A, B, C, D badge on randomized KC options */
+.l2-choice-letter {
+  flex: 0 0 auto !important;
+  min-width: 18px !important;
+  font-family: var(--app-font-sans) !important;
+  font-weight: 700 !important;
+  color: hsl(174 55% 24%) !important;
+}
+
+/* Click-to-zoom on ALL images + prevent blurry upscaling of smaller source diagrams */
+.l2-text img,
+.l2-list img,
+.l2-note img {
+  cursor: zoom-in !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+.l2-image-zoom img {
+  width: auto !important;
+  height: auto !important;
+  max-width: min(1680px, 94vw) !important;
+  max-height: 90vh !important;
+  object-fit: contain !important;
+}
