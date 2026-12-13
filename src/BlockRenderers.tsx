@@ -284,6 +284,7 @@ function usePopoutState(
 ) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
+  const [clicked, setClicked] = useState<string[]>([]);
   const hasPopoutAudio = Boolean(popoutAudio && !measure);
   const onPopoutOpenChangeRef = useRef(popoutAudio?.onPopoutOpenChange);
   onPopoutOpenChangeRef.current = popoutAudio?.onPopoutOpenChange;
@@ -308,7 +309,10 @@ function usePopoutState(
     return () => { onPopoutOpenChangeRef.current?.(false); };
   }, [hasPopoutAudio]);
 
+  const isReviewed = (id: string) => clicked.includes(id) || isCompleted(id);
+
   const openButton = (id: string) => {
+    setClicked((cur) => (cur.includes(id) ? cur : [...cur, id]));
     setOpenId(id);
     const hasClip = Boolean(hasPopoutAudio && popoutAudio?.hasButtonClip(id));
     if (!hasClip && !visited.includes(id)) {
@@ -319,7 +323,7 @@ function usePopoutState(
   const selected = items.find((item: SourceBlock, index: number) => (item.id ?? `${blockId}-${index}`) === openId) ?? null;
   const allComplete = items.every((item: SourceBlock, index: number) => isCompleted(item.id ?? `${blockId}-${index}`));
 
-  return { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete };
+  return { openId, setOpenId, selected, hasPopoutAudio, isCompleted, isReviewed, completeButton, openButton, allComplete };
 }
 
 function Accordion({
@@ -338,7 +342,7 @@ function Accordion({
   popoutAudio?: PopoutAudioConfig;
 }) {
   const items = block.items ?? [];
-  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete } =
+  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, isReviewed, completeButton, openButton, allComplete } =
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
@@ -358,6 +362,7 @@ function Accordion({
               aria-haspopup="dialog"
               aria-expanded={expanded}
               onClick={() => openButton(id)}
+              data-reviewed={isReviewed(id) ? "true" : undefined}
               data-testid={`accordion-toggle-${id}`}
             >
               <span dangerouslySetInnerHTML={html(item.title)} />
@@ -423,7 +428,7 @@ function SourceSteps({
   popoutAudio?: PopoutAudioConfig;
 }) {
   const items = (block.items ?? []).filter((item: SourceBlock) => !item.isHidden);
-  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete } =
+  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, isReviewed, completeButton, openButton, allComplete } =
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
@@ -444,6 +449,7 @@ function SourceSteps({
               aria-haspopup="dialog"
               aria-expanded={expanded}
               onClick={() => openButton(id)}
+              data-reviewed={isReviewed(id) ? "true" : undefined}
               data-testid={`step-toggle-${id}`}
             >
               <span dangerouslySetInnerHTML={html(label)} />
@@ -494,7 +500,7 @@ function Flashcards({
 }) {
   const [revealed, setRevealed] = useState<string[]>([]);
   const items = block.items ?? [];
-  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, completeButton, openButton, allComplete } =
+  const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, isReviewed, completeButton, openButton, allComplete } =
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
@@ -520,7 +526,8 @@ function Flashcards({
           }
         };
         return measure ? (
-          <button className={cardClass} type="button" key={id} aria-pressed={shown} onClick={onClick} data-testid={`flashcard-${id}`}>
+          <button className={cardClass} type="button" key={id} aria-pressed={shown} onClick={onClick} data-reviewed={isReviewed(id) ? "true" : undefined}
+            data-testid={`flashcard-${id}`}>
             <div className="l2-flashcard-measure-face" dangerouslySetInnerHTML={html(front)} />
             {!detailed && <div className="l2-flashcard-measure-face" dangerouslySetInnerHTML={html(back)} />}
           </button>
@@ -532,6 +539,7 @@ function Flashcards({
             aria-pressed={detailed ? undefined : shown}
             aria-haspopup={detailed ? 'dialog' : undefined}
             onClick={onClick}
+            data-reviewed={isReviewed(id) ? "true" : undefined}
             data-testid={`flashcard-${id}`}
             dangerouslySetInnerHTML={html(shown ? back : front)}
           />

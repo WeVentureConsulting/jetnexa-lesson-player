@@ -6,6 +6,27 @@ export type AudioSource = { url?: string; error?: string };
 
 const decodedSources = new Map<string, Promise<AudioBuffer>>();
 
+async function fetchAndDecode(source: string): Promise<AudioBuffer> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(source);
+      if (!response.ok) throw new Error(`Source audio failed to load (${response.status}).`);
+      const buf = await response.arrayBuffer();
+      const context = new AudioContext();
+      try {
+        return await context.decodeAudioData(buf);
+      } finally {
+        await context.close().catch(() => {});
+      }
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
+    }
+  }
+  throw lastError;
+}
+
 function decodeSource(source: string) {
   let pending = decodedSources.get(source);
   if (pending) {
@@ -13,16 +34,7 @@ function decodeSource(source: string) {
     decodedSources.set(source, pending);
   }
   if (!pending) {
-    pending = (async () => {
-      const response = await fetch(source);
-      if (!response.ok) throw new Error(`Source audio failed to load (${response.status}).`);
-      const context = new AudioContext();
-      try {
-        return await context.decodeAudioData(await response.arrayBuffer());
-      } finally {
-        await context.close();
-      }
-    })();
+    pending = fetchAndDecode(source);
     decodedSources.set(source, pending);
     while (decodedSources.size > 2) decodedSources.delete(decodedSources.keys().next().value!);
     pending.catch(() => {
@@ -72,16 +84,23 @@ export function useAudioExcerpt(source: string, excerpt?: AudioExcerpt): AudioSo
   const signature = excerpt ? JSON.stringify(excerpt.ranges) : undefined;
   const request = signature ? `${source}|${signature}` : undefined;
   useEffect(() => {
-    if (!signature) return;
+    if (!signature || !source) return;
     let cancelled = false;
     let url: string | undefined;
     setState({});
+    const ranges: AudioRange[] = JSON.parse(signature);
     decodeSource(source).then((audio) => {
       if (cancelled) return;
-      url = URL.createObjectURL(excerptWav(audio, { ranges: JSON.parse(signature) }));
+      url = URL.createObjectURL(excerptWav(audio, { ranges }));
       setState({ url, request });
-    }).catch((error: unknown) => {
-      if (!cancelled) setState({ error: error instanceof Error ? error.message : 'Audio excerpt unavailable.', request });
+    }).catch(() => {
+      // Resilient fallback: never leave a learner with a dead 0:00 audio bar
+      if (!cancelled) {
+        const first = ranges[0];
+        const last = ranges[ranges.length - 1];
+        const frag = first && last ? `#t=${first.start.toFixed(2)},${last.end.toFixed(2)}` : '';
+        setState({ url: `${source}${frag}`, request });
+      }
     });
     return () => {
       cancelled = true;

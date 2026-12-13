@@ -239,3 +239,106 @@ html, body, #root {
   margin: 0;
   background: transparent;
 }
+
+/* ==========================================================================
+   LOCKED GOLD STANDARD REVIEWED BUTTON HIGHLIGHT & COMPLETION SLIDE (v1.2.0)
+   Once any pop-out button (Accordion, Tabs, Steps/Timeline, Flashcards) is
+   clicked, it highlights cleanly in teal with a subtle reviewed check so the
+   learner always knows which buttons have been reviewed.
+   ========================================================================== */
+.l2-accordion-trigger[data-reviewed="true"],
+.l2-flashcard[data-reviewed="true"] {
+  background: hsl(169 48% 93%) !important;
+  border-color: hsl(174 52% 42%) !important;
+  color: hsl(174 58% 18%) !important;
+}
+
+.l2-accordion-trigger[data-reviewed="true"]::before {
+  content: "✓";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: hsl(174 55% 32%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.l2-flashcard[data-reviewed="true"] {
+  position: relative;
+}
+
+.l2-flashcard[data-reviewed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: hsl(174 55% 32%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Standardized Gold Completion Slide */
+.l2-gold-completion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 100%;
+  width: 100%;
+  padding: 32px 24px;
+  text-align: center;
+  background: hsl(30 22% 98%);
+  font-family: var(--app-font-sans, "Inter", sans-serif);
+}
+
+.l2-gold-completion-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: hsl(169 48% 90%);
+  color: hsl(174 55% 24%);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.l2-gold-completion h2 {
+  margin: 0;
+  font-family: var(--app-font-sans, "Inter", sans-serif);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: hsl(9 19% 12%);
+}
+
+.l2-gold-completion-restart {
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: 0;
+  background: hsl(174 55% 24%);
+  color: #ffffff;
+  font-family: var(--app-font-sans, "Inter", sans-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.l2-gold-completion-restart:hover {
+  background: hsl(174 55% 20%);
+}
