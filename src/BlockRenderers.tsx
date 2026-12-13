@@ -97,13 +97,28 @@ function mediaUrl(key: string | undefined, assets: AssetMap) {
 }
 
 export function formatKcFeedback(raw: string, isCorrect: boolean): string {
-  const trimmed = (raw || '').trim();
   const prefix = isCorrect ? 'Correct.' : 'Incorrect.';
-  if (!trimmed) return prefix;
-  const plain = trimmed.replace(/<[^>]+>/g, '').trim();
-  if (/^(correct|incorrect)\b/i.test(plain)) return trimmed;
-  if (/^<p\b[^>]*>/i.test(trimmed)) return trimmed.replace(/^(<p\b[^>]*>)/i, `$1${prefix} `);
-  return `${prefix} ${trimmed}`;
+  let cleaned = (raw || '').trim();
+  if (!cleaned) return prefix;
+  // Strip redundant lead-in phrases like "This is correct.", "This is incorrect.", "That is correct.", "Correct.", "Incorrect."
+  const leadRe = /^(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.!:\-—–]?\s*/i;
+  if (/^<p\b[^>]*>/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^(<p\b[^>]*>\s*(?:<(?:strong|b|em|span)\b[^>]*>\s*)?)/i, '$1');
+    cleaned = cleaned.replace(/^(<p\b[^>]*>\s*)(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.!:\-—–]?\s*/i, '$1');
+    const innerPlain = cleaned.replace(/<[^>]+>/g, '').trim();
+    if (!innerPlain) return prefix;
+    return cleaned.replace(/^(<p\b[^>]*>)/i, `$1${prefix} `);
+  }
+  cleaned = cleaned.replace(leadRe, '').trim();
+  return cleaned ? `${prefix} ${cleaned}` : prefix;
+}
+
+function stripChoiceLetterPrefix(raw: string): string {
+  if (!raw) return '';
+  if (/^<p\b[^>]*>/i.test(raw.trim())) {
+    return raw.trim().replace(/^(<p\b[^>]*>\s*(?:<(?:strong|b)\b[^>]*>\s*)?)[A-Za-z]\s*[.)]\s*(?:<\/(?:strong|b)>\s*)?/i, '$1');
+  }
+  return raw.trim().replace(/^(?:<(?:strong|b)\b[^>]*>\s*)?[A-Za-z]\s*[.)]\s*(?:<\/(?:strong|b)>\s*)?/i, '');
 }
 
 function longestFeedback(question: SourceBlock) {
@@ -117,10 +132,18 @@ function longestFeedback(question: SourceBlock) {
 }
 
 function TextBlock({ block }: { block: SourceBlock }) {
+  const [zoomSrc, setZoomSrc] = useState<{ src: string; alt: string } | null>(null);
   const note = block.family === 'impact' && block.variant === 'note';
   const impact = !note && (block.family === 'impact' || block.variant === 'b' || block.variant === 'heading' || block.variant === 'subheading' || block.variant === 'statement');
+  const handleClick = (e: React.MouseEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.tagName === 'IMG') {
+      const img = target as HTMLImageElement;
+      if (img.src) setZoomSrc({ src: img.src, alt: img.alt || 'Expanded diagram' });
+    }
+  };
   return (
-    <section className={`l2-block ${impact ? 'l2-impact' : 'l2-text'}${note ? ' l2-note' : ''}`} data-testid={`content-block-${block.id}`}>
+    <section className={`l2-block ${impact ? 'l2-impact' : 'l2-text'}${note ? ' l2-note' : ''}`} data-testid={`content-block-${block.id}`} onClick={handleClick}>
       {(block.items ?? []).map((item: SourceBlock, index: number) => (
         <div key={item.id ?? index}>
           {item.heading && <div dangerouslySetInnerHTML={html(item.heading)} />}
@@ -129,6 +152,12 @@ function TextBlock({ block }: { block: SourceBlock }) {
           {!item.paragraph && item.description && <div className="l2-body-html" dangerouslySetInnerHTML={html(item.description)} />}
         </div>
       ))}
+      {zoomSrc && createPortal(
+        <button type="button" className="l2-image-zoom" onClick={() => setZoomSrc(null)} aria-label="Close expanded image">
+          <img src={zoomSrc.src} alt={zoomSrc.alt} />
+        </button>,
+        document.body
+      )}
     </section>
   );
 }
@@ -744,7 +773,7 @@ function MultipleChoiceCheck({
     <section className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
       <h2 className="l2-check-title" dangerouslySetInnerHTML={html(question.title)} />
       <div className="l2-choices" role="radiogroup" aria-label={plainText(question.title)}>
-        {answers.map((answer: SourceBlock) => (
+        {answers.map((answer: SourceBlock, idx: number) => (
           <label className="l2-choice" key={answer.id} data-testid={`choice-${answer.id}`}>
             <input
               type="radio"
@@ -755,7 +784,8 @@ function MultipleChoiceCheck({
               onChange={() => { setSelected(answer.id); setFeedback(''); setCorrect(false); }}
               data-testid={`choice-input-${answer.id}`}
             />
-            <span dangerouslySetInnerHTML={html(answer.title)} />
+            {answers.length >= 3 && <span className="l2-choice-letter">{String.fromCharCode(65 + idx)}.</span>}
+            <span dangerouslySetInnerHTML={html(answers.length >= 3 ? stripChoiceLetterPrefix(answer.title) : answer.title)} />
           </label>
         ))}
       </div>
@@ -809,10 +839,11 @@ function MultipleResponseCheck({ block, onComplete, measure }: { block: SourceBl
       <h2 className="l2-check-title" dangerouslySetInnerHTML={html(question.title)} />
       {!titleAlreadyHasPrompt && <p className="l2-check-prompt">Select all that apply.</p>}
       <div className="l2-choices" role="group" aria-label={plainText(question.title)}>
-        {answers.map((answer: SourceBlock) => (
+        {answers.map((answer: SourceBlock, idx: number) => (
           <label className="l2-choice" key={answer.id} data-testid={`choice-${answer.id}`}>
             <input type="checkbox" checked={selected.includes(answer.id)} disabled={correct} onChange={() => toggle(answer.id)} data-testid={`choice-input-${answer.id}`} />
-            <span dangerouslySetInnerHTML={html(answer.title)} />
+            {answers.length >= 3 && <span className="l2-choice-letter">{String.fromCharCode(65 + idx)}.</span>}
+            <span dangerouslySetInnerHTML={html(answers.length >= 3 ? stripChoiceLetterPrefix(answer.title) : answer.title)} />
           </label>
         ))}
       </div>
