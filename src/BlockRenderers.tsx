@@ -948,7 +948,7 @@ export function AccordionPageProvider({ children }: { children: ReactNode }) {
 
 const RiseAssetContext = createContext<AssetMap>({});
 
-export function RiseAssetProvider({ assets, urls, assetUrls, durations: _durations, children }: { assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; durations?: Record<string, number | string>; children: ReactNode }) {
+export function RiseAssetProvider({ assets, urls, assetUrls, children }: { [key: string]: any; assets?: AssetMap; urls?: AssetMap; assetUrls?: AssetMap; children: ReactNode }) {
   const value = assets || urls || assetUrls || {};
   return <RiseAssetContext.Provider value={value}>{children}</RiseAssetContext.Provider>;
 }
@@ -976,9 +976,9 @@ export function LockedTopAudioBar(props: {
   alreadyCompleted?: boolean;
   completed?: boolean;
   voUnlocked?: boolean;
-  onComplete?: () => void;
-  onAudioComplete?: () => void;
-  onVoComplete?: (id: string) => void;
+  onComplete?: (...args: any[]) => void;
+  onAudioComplete?: (...args: any[]) => void;
+  onVoComplete?: (...args: any[]) => void;
 }) {
   const audioSrc = props.source || props.src || props.url || '';
   if (!audioSrc) return null;
@@ -989,8 +989,8 @@ export function LockedTopAudioBar(props: {
       blockId={id}
       voUnlocked={Boolean(props.alreadyCompleted ?? props.completed ?? props.voUnlocked)}
       onVoComplete={() => {
-        props.onComplete?.();
-        props.onAudioComplete?.();
+        props.onComplete?.(id);
+        props.onAudioComplete?.(id);
         props.onVoComplete?.(id);
       }}
     />
@@ -1005,6 +1005,7 @@ export function RiseBlock({
   audioDurations: _audioDurations,
   stripParagraphTags: _stripParagraphTags,
   randomizeChoices: _randomizeChoices,
+  randomizeAnswers: _randomizeAnswers,
   renderGallery: _renderGallery,
   compactNotes: _compactNotes,
   showListenButton: _showListenButton,
@@ -1031,6 +1032,7 @@ export function RiseBlock({
   audioDurations?: Record<string, number | string>;
   stripParagraphTags?: boolean;
   randomizeChoices?: boolean;
+  randomizeAnswers?: boolean;
   renderGallery?: boolean;
   compactNotes?: boolean;
   showListenButton?: boolean;
