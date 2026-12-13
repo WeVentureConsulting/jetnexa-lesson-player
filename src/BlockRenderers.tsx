@@ -946,11 +946,21 @@ export function AccordionPageProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+export const cleanPresentationHtml = filterPresentationPrompts;
+
+export function RiseImage({ src, alt = '', caption, className = '' }: { src?: string; alt?: string; caption?: string; className?: string }) {
+  if (!src) return null;
+  return <ImageBlock block={{ id: src, type: 'image', variant: 'centered', items: [{ id: src, media: { src, alt }, caption }] }} assetUrls={{}} />;
+}
+
 export function RiseBlock({
   block,
   markVisited,
   assetUrls = {},
+  mediaUrls,
   audioDurations: _audioDurations,
+  stripParagraphTags: _stripParagraphTags,
+  randomizeChoices: _randomizeChoices,
   useSourceFeedbackMode = false,
   measure = false,
   voUnlocked = false,
@@ -970,7 +980,10 @@ export function RiseBlock({
   block: SourceBlock;
   markVisited: (id: string) => void;
   assetUrls?: AssetMap;
+  mediaUrls?: AssetMap;
   audioDurations?: Record<string, number | string>;
+  stripParagraphTags?: boolean;
+  randomizeChoices?: boolean;
   useSourceFeedbackMode?: boolean;
   measure?: boolean;
   voUnlocked?: boolean;
