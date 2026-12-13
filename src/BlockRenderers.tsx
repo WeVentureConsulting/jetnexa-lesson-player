@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import AccordionPopout from './AccordionPopout';
@@ -740,6 +740,19 @@ function SortingActivity({ block, onComplete, measure = false }: { block: Source
   );
 }
 
+function useScrollSlideTop(id: string | undefined, measure?: boolean) {
+  const ref = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (measure) return;
+    const scroller = ref.current?.closest('.l2-body, .da62-fit-box') as HTMLElement | null;
+    if (scroller) {
+      scroller.scrollTop = 0;
+      requestAnimationFrame(() => { scroller.scrollTop = 0; });
+    }
+  }, [id, measure]);
+  return ref;
+}
+
 function MultipleChoiceCheck({
   block,
   onComplete,
@@ -760,6 +773,7 @@ function MultipleChoiceCheck({
   const [selected, setSelected] = useState('');
   const [feedback, setFeedback] = useState(measure ? longestFeedback(question) : '');
   const [correct, setCorrect] = useState(false);
+  const kcRef = useScrollSlideTop(block.id, measure);
 
   const submit = () => {
     const answer = sourceAnswers.find((entry: SourceBlock) => entry.id === selected);
@@ -774,7 +788,7 @@ function MultipleChoiceCheck({
   const retry = () => { setSelected(''); setFeedback(''); setCorrect(false); };
 
   return (
-    <section className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
+    <section ref={kcRef} className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
       <h2 className="l2-check-title" dangerouslySetInnerHTML={html(question.title)} />
       <div className="l2-choices" role="radiogroup" aria-label={plainText(question.title)}>
         {answers.map((answer: SourceBlock, idx: number) => (
@@ -821,6 +835,7 @@ function MultipleResponseCheck({ block, onComplete, measure }: { block: SourceBl
   const [selected, setSelected] = useState<string[]>([]);
   const [feedback, setFeedback] = useState(measure ? longestFeedback(question) : '');
   const [correct, setCorrect] = useState(false);
+  const kcRef = useScrollSlideTop(block.id, measure);
 
   const toggle = (id: string) => {
     setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -839,7 +854,7 @@ function MultipleResponseCheck({ block, onComplete, measure }: { block: SourceBl
   const titleAlreadyHasPrompt = /select all that apply/i.test(plainText(question.title));
 
   return (
-    <section className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
+    <section ref={kcRef} className="l2-block l2-check" data-testid={`knowledge-check-${block.id}`} data-complete={correct}>
       <h2 className="l2-check-title" dangerouslySetInnerHTML={html(question.title)} />
       {!titleAlreadyHasPrompt && <p className="l2-check-prompt">Select all that apply.</p>}
       <div className="l2-choices" role="group" aria-label={plainText(question.title)}>
