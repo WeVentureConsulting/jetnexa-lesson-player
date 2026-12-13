@@ -8,3 +8,5 @@ export { createGoldSlides, sanitizeGoldText, sanitizeGoldText as filterPresentat
 export type { LessonRecord, GoldSlideGroup } from './slides';
 export { useAudioExcerpt } from './useAudioExcerpt';
 export type { AudioRange, AudioExcerpt, AudioSource } from './useAudioExcerpt';
+
+export { cleanPresentationHtml, RiseImage } from './BlockRenderers';
