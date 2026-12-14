@@ -1,3 +1,4 @@
+import defaultHeaderLogoUrl from './assets/jetnexa-logo-black.png';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RiseBlock, type AssetMap, type PopoutAudioConfig, type SourceBlock } from './BlockRenderers';
 import GoldAudioBar from './GoldAudioBar';
@@ -9,6 +10,12 @@ export interface GoldPagedSlide {
   lessonTitle?: string;
 }
 
+export interface PopoutAudioMap {
+  openingByKey?: Record<string, string>;
+  itemById?: Record<string, string>;
+  closingByKey?: Record<string, { id: string; url: string }>;
+}
+
 export interface GoldPagedLessonProps {
   slides: GoldPagedSlide[];
   completed: ReadonlySet<string>;
@@ -17,6 +24,7 @@ export interface GoldPagedLessonProps {
   mediaUrls?: AssetMap;
   audioDurations?: Record<string, number>;
   getPopoutAudio?: (slide: GoldPagedSlide, onPopoutOpenChange: (open: boolean) => void) => PopoutAudioConfig | undefined;
+  popoutAudioMap?: PopoutAudioMap;
   getSlideAudioUrl?: (slide: GoldPagedSlide, audioBlock: SourceBlock, defaultUrl?: string) => string | undefined;
   headerLogoUrl?: string;
   initialSlideIndex?: number;
@@ -82,8 +90,9 @@ export default function GoldPagedLesson({
   mediaUrls,
   audioDurations,
   getPopoutAudio,
+  popoutAudioMap,
   getSlideAudioUrl,
-  headerLogoUrl,
+  headerLogoUrl = defaultHeaderLogoUrl,
   initialSlideIndex = 0,
   onSlideChange,
   onExit,
@@ -161,9 +170,30 @@ export default function GoldPagedLesson({
 
   const isKcSlide = activeSlide.blocks.some(isKnowledgeCheckBlock);
   const audioBlock = isKcSlide ? undefined : activeSlide.blocks.find(isAudioBlock);
-  const rawAudioSrc = audioBlock ? resolveAudioUrl(audioBlock, assets) : undefined;
+  const rawAudioKey = audioBlock?.items?.[0]?.media?.audio?.key || audioBlock?.items?.[0]?.media?.audio?.url || '';
+  const rawAudioName = rawAudioKey.split('/').pop() || rawAudioKey;
+  const mappedOpening = popoutAudioMap?.openingByKey?.[rawAudioName] || popoutAudioMap?.openingByKey?.[rawAudioKey];
+  const rawAudioSrc = mappedOpening || (audioBlock ? resolveAudioUrl(audioBlock, assets) : undefined);
   const audioSrc = audioBlock && getSlideAudioUrl ? getSlideAudioUrl(activeSlide, audioBlock, rawAudioSrc) : rawAudioSrc;
-  const popoutAudio = getPopoutAudio ? getPopoutAudio(activeSlide, setPopoutOpen) : undefined;
+  const builtInPopoutAudio: PopoutAudioConfig | undefined = popoutAudioMap?.itemById ? {
+    hasButtonClip: (id: string) => Boolean(popoutAudioMap.itemById?.[id]),
+    isButtonCompleted: (id: string) => completed.has(id),
+    completedIds: completed,
+    onPopoutOpenChange: setPopoutOpen,
+    renderAudio: ({ id, completed: done, onComplete }) => (
+      <GoldAudioBar
+        key={'popout-' + id}
+        source={popoutAudioMap.itemById?.[id]}
+        blockId={'popout-' + id}
+        voUnlocked={done}
+        autoPlay
+        autoStartDelayMs={0}
+        testId={'popout-audio-' + id}
+        onVoComplete={onComplete}
+      />
+    ),
+  } : undefined;
+  const popoutAudio = getPopoutAudio ? getPopoutAudio(activeSlide, setPopoutOpen) : builtInPopoutAudio;
   const audioGateId = audioBlock && audioSrc ? 'vo:' + audioBlock.id : null;
 
   const contentBlocks = activeSlide.blocks.filter((b) => !isAudioBlock(b) && !isKcBannerImage(b));
