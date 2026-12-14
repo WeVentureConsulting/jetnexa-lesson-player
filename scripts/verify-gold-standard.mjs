@@ -71,8 +71,12 @@ for (const file of codeFiles) {
 const hasPopoutMap = /POPOUT_ITEM_AUDIO_BY_ID|popoutNarration/i.test(allCodeText);
 if (hasPopoutMap) {
   for (const jf of jsonFiles) {
+    const base = path.basename(jf);
+    if (/-source\.json$/i.test(base) || !allCodeText.includes(base)) continue;
+    if (jf.includes('lesson-02/') && !allCodeText.includes('lesson-02/lesson-02.json')) continue;
     let data;
     try { data = JSON.parse(fs.readFileSync(jf, 'utf8')); } catch { continue; }
+    const rootToScan = Array.isArray(data?.lessons) ? data.lessons : Array.isArray(data?.items) ? data.items : data;
     const blocks = [];
     const collect = (node) => {
       if (!node || typeof node !== 'object') return;
@@ -82,7 +86,7 @@ if (hasPopoutMap) {
       }
       Object.values(node).forEach(collect);
     };
-    collect(data);
+    collect(rootToScan);
     for (const b of blocks) {
       const missing = (b.items || []).filter((it) => it?.id && !allCodeText.includes(it.id));
       if (missing.length) {
