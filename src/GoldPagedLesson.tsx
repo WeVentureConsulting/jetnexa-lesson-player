@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RiseBlock, type AssetMap, type SourceBlock } from './BlockRenderers';
+import { RiseBlock, type AssetMap, type PopoutAudioConfig, type SourceBlock } from './BlockRenderers';
 import GoldAudioBar from './GoldAudioBar';
 
 export interface GoldPagedSlide {
@@ -16,6 +16,8 @@ export interface GoldPagedLessonProps {
   assetUrls?: AssetMap;
   mediaUrls?: AssetMap;
   audioDurations?: Record<string, number>;
+  getPopoutAudio?: (slide: GoldPagedSlide, onPopoutOpenChange: (open: boolean) => void) => PopoutAudioConfig | undefined;
+  getSlideAudioUrl?: (slide: GoldPagedSlide, audioBlock: SourceBlock, defaultUrl?: string) => string | undefined;
   headerLogoUrl?: string;
   initialSlideIndex?: number;
   onSlideChange?: (index: number) => void;
@@ -79,6 +81,8 @@ export default function GoldPagedLesson({
   assetUrls,
   mediaUrls,
   audioDurations,
+  getPopoutAudio,
+  getSlideAudioUrl,
   headerLogoUrl,
   initialSlideIndex = 0,
   onSlideChange,
@@ -157,7 +161,9 @@ export default function GoldPagedLesson({
 
   const isKcSlide = activeSlide.blocks.some(isKnowledgeCheckBlock);
   const audioBlock = isKcSlide ? undefined : activeSlide.blocks.find(isAudioBlock);
-  const audioSrc = audioBlock ? resolveAudioUrl(audioBlock, assets) : undefined;
+  const rawAudioSrc = audioBlock ? resolveAudioUrl(audioBlock, assets) : undefined;
+  const audioSrc = audioBlock && getSlideAudioUrl ? getSlideAudioUrl(activeSlide, audioBlock, rawAudioSrc) : rawAudioSrc;
+  const popoutAudio = getPopoutAudio ? getPopoutAudio(activeSlide, setPopoutOpen) : undefined;
   const audioGateId = audioBlock && audioSrc ? 'vo:' + audioBlock.id : null;
 
   const contentBlocks = activeSlide.blocks.filter((b) => !isAudioBlock(b) && !isKcBannerImage(b));
@@ -225,6 +231,7 @@ export default function GoldPagedLesson({
               audioDurations={audioDurations}
               renderGallery
               compactNotes
+              popoutAudio={popoutAudio}
             />
           ))}
         </div>
