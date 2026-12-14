@@ -1,3 +1,4 @@
+import defaultWhiteLogoUrl from './assets/jetnexa-logo-white.png';
 export interface CompletionSlideProps {
   title: string;
   onRestart: () => void;
@@ -17,7 +18,7 @@ export default function CompletionSlide({
   onRestart,
   restartLabel = 'Restart',
   kicker = 'Module Complete',
-  logoUrl,
+  logoUrl = defaultWhiteLogoUrl,
 }: CompletionSlideProps) {
   return (
     <section
