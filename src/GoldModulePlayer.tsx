@@ -15,6 +15,7 @@ export interface GoldModulePlayerProps {
   getSlideAudioUrl?: (slide: GoldPagedSlide, audioBlock: SourceBlock, defaultUrl?: string) => string | undefined;
   coverLogoUrl?: string;
   headerLogoUrl?: string;
+  storageKey?: string;
   startLabel?: string;
   restartLabel?: string;
 }
@@ -29,23 +30,47 @@ export default function GoldModulePlayer({
   getSlideAudioUrl,
   coverLogoUrl = defaultWhiteLogoUrl,
   headerLogoUrl = defaultBlackLogoUrl,
+  storageKey,
   startLabel = 'Start',
   restartLabel = 'Restart',
 }: GoldModulePlayerProps) {
   const [phase, setPhase] = useState<'cover' | 'slides' | 'complete'>('cover');
-  const [completed, setCompleted] = useState<Set<string>>(() => new Set());
+  const [slideIndex, setSlideIndex] = useState<number>(() => {
+    if (!storageKey || typeof window === 'undefined') return 0;
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(storageKey) || 'null');
+      return typeof raw?.slideIndex === 'number' ? raw.slideIndex : 0;
+    } catch { return 0; }
+  });
+  const [completed, setCompleted] = useState<Set<string>>(() => {
+    if (!storageKey || typeof window === 'undefined') return new Set();
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(storageKey) || 'null');
+      return new Set(Array.isArray(raw?.completed) ? raw.completed : []);
+    } catch { return new Set(); }
+  });
+  const persist = (nextIdx: number, nextCompleted: Set<string>) => {
+    if (!storageKey || typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({ slideIndex: nextIdx, completed: [...nextCompleted] }));
+    } catch {}
+  };
 
   const markVisited = (id: string) => {
     setCompleted((prev) => {
       if (prev.has(id)) return prev;
       const next = new Set(prev);
       next.add(id);
+      persist(slideIndex, next);
       return next;
     });
   };
 
   const handleRestart = () => {
-    setCompleted(new Set());
+    const empty = new Set<string>();
+    setCompleted(empty);
+    setSlideIndex(0);
+    persist(0, empty);
     setPhase('cover');
   };
 
@@ -82,6 +107,8 @@ export default function GoldModulePlayer({
             popoutAudioMap={popoutAudioMap}
             getSlideAudioUrl={getSlideAudioUrl}
             headerLogoUrl={headerLogoUrl}
+            initialSlideIndex={slideIndex}
+            onSlideChange={(idx) => { setSlideIndex(idx); persist(idx, completed); }}
             onExit={() => setPhase('cover')}
             onFinish={() => setPhase('complete')}
           />
