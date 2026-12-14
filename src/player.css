@@ -1503,3 +1503,194 @@ a:focus-visible {
   line-height: 1.3 !important;
   color: inherit !important;
 }
+
+/* ==========================================================================
+   LOCKED GOLD STANDARD v2.6.0 CONSISTENCY RULES
+   Tables, Reviewed Pop-Out Buttons, Sorting/Matching, and Pop-Out Modals
+   ========================================================================== */
+
+/* ---------- REVIEWED / COMPLETED POP-OUT BUTTON STATE ---------- */
+.l2-accordion-item:has(.l2-accordion-trigger[data-reviewed="true"]) {
+  border-color: hsl(174 45% 68%) !important;
+  background: hsl(169 45% 96%) !important;
+}
+
+.l2-accordion-trigger[data-reviewed="true"] {
+  color: hsl(174 55% 20%) !important;
+}
+
+.l2-accordion-trigger[data-reviewed="true"]::after {
+  content: "✓" !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 999px !important;
+  background: hsl(174 55% 24%) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  margin-left: auto !important;
+}
+
+.l2-accordion-trigger[data-reviewed="true"] > span[aria-hidden="true"] {
+  display: none !important;
+}
+
+/* ---------- LOCKED POH / DATA TABLE STYLING ---------- */
+.l2-content table,
+.tbm-procedure-popout-body table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  margin: 8px 0 !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
+  color: var(--l2-ink) !important;
+  background: #ffffff !important;
+  border: 1px solid hsl(25 16% 84%) !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  display: table !important;
+}
+
+.l2-content table th,
+.tbm-procedure-popout-body table th {
+  background: hsl(169 38% 93%) !important;
+  color: hsl(174 55% 20%) !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+  padding: 7px 10px !important;
+  border: 1px solid hsl(25 16% 84%) !important;
+  vertical-align: middle !important;
+}
+
+.l2-content table td,
+.tbm-procedure-popout-body table td {
+  padding: 7px 10px !important;
+  border: 1px solid hsl(25 16% 86%) !important;
+  vertical-align: top !important;
+  text-align: left !important;
+}
+
+.l2-content table tbody tr:nth-child(even) td,
+.tbm-procedure-popout-body table tbody tr:nth-child(even) td {
+  background: hsl(30 22% 98%) !important;
+}
+
+.l2-content table p,
+.tbm-procedure-popout-body table p {
+  margin: 0 !important;
+}
+
+@media (max-width: 650px) {
+  .l2-content table,
+  .tbm-procedure-popout-body table {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    font-size: 12.5px !important;
+  }
+}
+
+/* ---------- LOCKED SORTING & MATCHING INTERACTIVE STYLING ---------- */
+.l2-sort-activity,
+.l2-match-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+  font-family: var(--app-font-sans) !important;
+}
+
+.l2-sort-item,
+.l2-match-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 9px 12px !important;
+  border: 1px solid var(--l2-border) !important;
+  border-radius: 6px !important;
+  background: var(--l2-bg-card) !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  color: var(--l2-ink) !important;
+}
+
+.l2-sort-content,
+.l2-match-term {
+  flex: 1 1 220px !important;
+  min-width: 0 !important;
+  font-weight: 500 !important;
+}
+
+.l2-sort-content p,
+.l2-match-term p {
+  margin: 0 !important;
+}
+
+.l2-match-select {
+  flex: 0 1 220px !important;
+  min-width: 150px !important;
+  min-height: 36px !important;
+  padding: 6px 10px !important;
+  border: 1px solid hsl(25 16% 78%) !important;
+  border-radius: 6px !important;
+  background: #ffffff !important;
+  color: var(--l2-ink) !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  cursor: pointer !important;
+}
+
+.l2-match-select:focus {
+  outline: 2px solid hsl(174 55% 32% / 0.35) !important;
+  border-color: var(--l2-teal) !important;
+}
+
+/* ---------- LOCKED POP-OUT MODAL STYLING ---------- */
+.tbm-procedure-popout {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 60 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  background: rgba(15, 23, 28, 0.56) !important;
+  backdrop-filter: blur(2px) !important;
+}
+
+.tbm-procedure-popout-frame {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(640px, 100%) !important;
+  max-height: min(82dvh, 620px) !important;
+  background: hsl(30 22% 98%) !important;
+  border: 1px solid hsl(25 16% 84%) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 18px 42px rgba(10, 20, 28, 0.28) !important;
+  overflow: hidden !important;
+  font-family: var(--app-font-sans) !important;
+}
+
+.tbm-procedure-popout-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: auto !important;
+  padding: 14px 18px 18px !important;
+  font-family: var(--app-font-sans) !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+  color: var(--l2-ink) !important;
+}
