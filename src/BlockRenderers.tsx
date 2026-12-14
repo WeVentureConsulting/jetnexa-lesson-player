@@ -1011,7 +1011,6 @@ export function RiseBlock({
   assetUrls: propAssetUrls,
   mediaUrls,
   assets: propAssets,
-  mediaUrls,
   audioDurations: _audioDurations,
   stripParagraphTags: _stripParagraphTags,
   randomizeChoices: _randomizeChoices,
@@ -1039,6 +1038,7 @@ export function RiseBlock({
   markVisited: (id: string) => void;
   assetUrls?: AssetMap;
   mediaUrls?: AssetMap;
+  assets?: AssetMap;
   audioDurations?: Record<string, number | string>;
   stripParagraphTags?: boolean;
   randomizeChoices?: boolean;
