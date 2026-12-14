@@ -1008,7 +1008,9 @@ export function LockedTopAudioBar(props: {
 export function RiseBlock({
   block,
   markVisited,
-  assetUrls = {},
+  assetUrls: propAssetUrls,
+  mediaUrls,
+  assets: propAssets,
   mediaUrls,
   audioDurations: _audioDurations,
   stripParagraphTags: _stripParagraphTags,
@@ -1064,6 +1066,8 @@ export function RiseBlock({
   onClipEnded?: () => void;
   trackLabel?: string;
 }) {
+  const ctxAssets = useContext(RiseAssetContext);
+  const assetUrls: AssetMap = propAssetUrls ?? mediaUrls ?? propAssets ?? ctxAssets ?? {};
   const effectivePopoutAudio: PopoutAudioConfig | undefined = useMemo(() => {
     if (popoutAudio) return popoutAudio;
     if (!buttonAudio) return undefined;
