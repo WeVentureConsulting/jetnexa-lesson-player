@@ -93,9 +93,33 @@ export default function GoldPagedLesson({
   const bodyRef = useRef<HTMLElement | null>(null);
 
   const normalizedSlides = useMemo(() => {
+    // 1. Permanently enforce 1 Knowledge Check per slide, strip KC banner images,
+    //    and drop empty slides inside the player itself so local slide builders can never drift.
+    const isolated: GoldPagedSlide[] = [];
+    for (const slide of slides) {
+      const cleanBlocks = (slide.blocks || []).filter((b) => !isKcBannerImage(b));
+      let buffer: SourceBlock[] = [];
+      for (const block of cleanBlocks) {
+        if (isKnowledgeCheckBlock(block)) {
+          const nonAudio = buffer.filter((b) => !isAudioBlock(b));
+          if (nonAudio.length > 0) {
+            isolated.push({ ...slide, blocks: buffer });
+          }
+          buffer = [];
+          isolated.push({ ...slide, blocks: [block] });
+        } else {
+          buffer.push(block);
+        }
+      }
+      if (buffer.filter((b) => !isAudioBlock(b)).length > 0) {
+        isolated.push({ ...slide, blocks: buffer });
+      }
+    }
+
+    // 2. Normalize sequential lesson numbering starting strictly at Lesson 01
     const lessonOrder: string[] = [];
     const perLessonCounts = new Map<string, number>();
-    const rawKeys = slides.map((s, idx) => (s.lessonNumber ?? 1) + '::' + (s.lessonTitle ?? '') || 'lesson-' + idx);
+    const rawKeys = isolated.map((s, idx) => (s.lessonNumber ?? 1) + '::' + (s.lessonTitle ?? '') || 'lesson-' + idx);
     for (const k of rawKeys) {
       if (!perLessonCounts.has(k)) {
         lessonOrder.push(k);
@@ -104,7 +128,7 @@ export default function GoldPagedLesson({
       perLessonCounts.set(k, (perLessonCounts.get(k) || 0) + 1);
     }
     const seenPerLesson = new Map<string, number>();
-    return slides.map((slide, idx) => {
+    return isolated.map((slide, idx) => {
       const k = rawKeys[idx];
       const seqLessonNumber = lessonOrder.indexOf(k) + 1;
       const slideInLesson = (seenPerLesson.get(k) || 0) + 1;
