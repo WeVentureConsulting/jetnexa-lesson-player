@@ -6,7 +6,9 @@ import GoldAudioBar from './GoldAudioBar';
 import { useAudioExcerpt } from './useAudioExcerpt';
 
 const JAMI_AUDIO_NOTE_RE = /<p[^>]*>\s*(?:<[^>]+>)*\s*Jami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?\s*(?:<\/[^>]+>)*\s*<\/p>|\bJami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?/gi;
-function stripJami(s: string) { return String(s || '').replace(JAMI_AUDIO_NOTE_RE, ''); }
+const LEGACY_STACK_PROMPT_RE = /(?:<p[^>]*>\s*(?:<[^>]+>\s*)*)?\b(?:flip|click|select|tap)\s+(?:each|the)\s+(?:\+\s*sign|\+|card|cards|button|buttons|tab|tabs|item|items|marker|markers|step|steps|topic|topics|box|boxes|panel|panels)\s+(?:below\s+)?to\s+learn\s+more\s*[:.!]?(?:\s*<\/[^>]+>)*\s*(?:<\/p>)?/gi;
+const EMPTY_P_RE = /<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/gi;
+function stripJami(s: string) { return String(s || '').replace(JAMI_AUDIO_NOTE_RE, '').replace(LEGACY_STACK_PROMPT_RE, '').replace(EMPTY_P_RE, ''); }
 
 export type SourceBlock = Record<string, any>;
 export type AssetMap = Record<string, string>;
@@ -466,6 +468,8 @@ function Accordion({
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
+    <div className="l2-popout-stack-wrap">
+      {items.length > 0 && !measure && <p className="l2-popout-stack-prompt" data-testid="popout-stack-prompt">Select each item below to learn more:</p>}
     <section
       className={`l2-block l2-accordion ${className}${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`accordion-${block.id}`}
@@ -515,6 +519,7 @@ function Accordion({
         </AccordionPopout>
       )}
     </section>
+    </div>
   );
 }
 
@@ -552,6 +557,8 @@ function SourceSteps({
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
+    <div className="l2-popout-stack-wrap">
+      {items.length > 0 && !measure && <p className="l2-popout-stack-prompt" data-testid="popout-stack-prompt">Select each item below to learn more:</p>}
     <section
       className={`l2-block l2-steps${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`steps-${block.id}`}
@@ -602,6 +609,7 @@ function SourceSteps({
         </AccordionPopout>
       )}
     </section>
+    </div>
   );
 }
 
@@ -623,6 +631,8 @@ function Flashcards({
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
+    <div className="l2-popout-stack-wrap">
+      {items.length > 0 && !measure && <p className="l2-popout-stack-prompt" data-testid="popout-stack-prompt">Select each item below to learn more:</p>}
     <section
       className={`l2-block l2-accordion l2-flashcards-accordion${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`flashcards-${block.id}`}
@@ -670,6 +680,7 @@ function Flashcards({
         </AccordionPopout>
       )}
     </section>
+    </div>
   );
 }
 
