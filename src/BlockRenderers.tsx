@@ -155,7 +155,7 @@ function TextBlock({ block }: { block: SourceBlock }) {
     <section className={`l2-block ${impact ? 'l2-impact' : 'l2-text'}${note ? ' l2-note' : ''}`} data-testid={`content-block-${block.id}`} onClick={handleClick}>
       {(block.items ?? []).map((item: SourceBlock, index: number) => (
         <div key={item.id ?? index}>
-          {item.heading && <div dangerouslySetInnerHTML={html(item.heading)} />}
+          {item.heading && !isPlaceholderHeading(item.heading) && <div dangerouslySetInnerHTML={html(item.heading)} />}
           {item.paragraph && <div dangerouslySetInnerHTML={html(item.paragraph)} />}
           {!item.heading && !item.paragraph && item.title && <h2 className="l2-heading" dangerouslySetInnerHTML={html(item.title)} />}
           {!item.paragraph && item.description && <div className="l2-body-html" dangerouslySetInnerHTML={html(item.description)} />}
@@ -943,6 +943,25 @@ export function RiseAssetProvider({ assets, urls, assetUrls, children }: { [key:
 export const shouldShowCompletionHint = (..._args: any[]) => false;
 export const sanitizePresentationHtml = cleanPresentationHtml;
 export const sanitizePresentationText = cleanPresentationHtml;
+
+const RISE_PLACEHOLDER_HEADINGS = new Set([
+  'heading',
+  'subheading',
+  'paragraph',
+  'title',
+  'subtitle',
+  'add a heading',
+  'add a title',
+  'click to edit',
+  'finding a way',
+  'where the road leads',
+]);
+
+function isPlaceholderHeading(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  const plain = raw.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  return !plain || RISE_PLACEHOLDER_HEADINGS.has(plain);
+}
 
 export function cleanPresentationHtml(html: string): string {
   return String(html || '')
