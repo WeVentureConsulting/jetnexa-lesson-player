@@ -1400,6 +1400,11 @@ a:focus-visible {
 
 /* ── Locked Pop-Out Modal & Dedicated Per-Button Audio Bar (v2.2.4) ────────── */
 .m04-detail-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 1000 !important;
   width: min(760px, calc(100vw - 32px));
   max-width: 760px;
   max-height: calc(100dvh - 32px);
