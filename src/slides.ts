@@ -15,6 +15,7 @@ export type GoldSlideGroup = {
  * "Select each + sign...", "Flip each card below...", "Select the arrows below...",
  * "Click the arrow above...", "Complete the content above...") across all modules.
  */
+const RISE_PLACEHOLDER_RE = /<p[^>]*>\s*<strong>\s*Finding a way\s*<\/strong>\s*<\/p>\s*<p[^>]*>\s*Where the road leads, I will go\.[\s\S]*?ferocious beauty\.\s*<\/p>/gi;
 const JAMI_AUDIO_NOTE_RE = /<p[^>]*>\s*(?:<[^>]+>)*\s*Jami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?\s*(?:<\/[^>]+>)*\s*<\/p>|\bJami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?/gi;
 
 export function sanitizeGoldText(value: string): string {
