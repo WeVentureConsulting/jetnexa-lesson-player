@@ -8,7 +8,21 @@ import { useAudioExcerpt } from './useAudioExcerpt';
 const JAMI_AUDIO_NOTE_RE = /<p[^>]*>\s*(?:<[^>]+>)*\s*Jami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?\s*(?:<\/[^>]+>)*\s*<\/p>|\bJami\s*,?\s*please\s+create\s+(?:an?\s+)?audio\s+file\s+for\s+this\s+section\.?/gi;
 const LEGACY_STACK_PROMPT_RE = /(?:<p[^>]*>\s*(?:<[^>]+>\s*)*)?\b(?:flip|click|select|tap)\s+(?:each|the)\s+(?:\+\s*sign|\+|card|cards|button|buttons|tab|tabs|item|items|marker|markers|step|steps|topic|topics|box|boxes|panel|panels)\s+(?:below\s+)?to\s+learn\s+more\s*[:.!]?(?:\s*<\/[^>]+>)*\s*(?:<\/p>)?/gi;
 const EMPTY_P_RE = /<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/gi;
-function stripJami(s: string) { return String(s || '').replace(JAMI_AUDIO_NOTE_RE, '').replace(LEGACY_STACK_PROMPT_RE, '').replace(EMPTY_P_RE, ''); }
+function stripRiseInlineStyles(htmlStr: string): string {
+  return htmlStr.replace(/\sstyle=(["'])([\s\S]*?)\1/gi, (_m, q, inner) => {
+    const cleaned = String(inner)
+      .split(';')
+      .map((decl) => decl.trim())
+      .filter((decl) => {
+        if (!decl) return false;
+        const prop = decl.split(':')[0].trim().toLowerCase();
+        return !['font-family', 'font-size', 'line-height', 'letter-spacing', 'color', 'background', 'background-color'].includes(prop);
+      })
+      .join('; ');
+    return cleaned ? ` style=${q}${cleaned}${q}` : '';
+  });
+}
+function stripJami(s: string) { return stripRiseInlineStyles(String(s || '').replace(JAMI_AUDIO_NOTE_RE, '').replace(LEGACY_STACK_PROMPT_RE, '').replace(EMPTY_P_RE, '')); }
 
 export type SourceBlock = Record<string, any>;
 export type AssetMap = Record<string, string>;
@@ -471,7 +485,7 @@ function Accordion({
     <div className="l2-popout-stack-wrap">
       {items.length > 0 && !measure && <p className="l2-popout-stack-prompt" data-testid="popout-stack-prompt">Select each item below to learn more:</p>}
     <section
-      className={`l2-block l2-accordion ${className}${measure ? ' l2-interaction-measure' : ''}`}
+      className={`l2-block l2-accordion ${items.length >= 4 ? 'l2-accordion--columns ' : ''}${className}${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`accordion-${block.id}`}
       data-complete={allComplete}
     >
@@ -560,7 +574,7 @@ function SourceSteps({
     <div className="l2-popout-stack-wrap">
       {items.length > 0 && !measure && <p className="l2-popout-stack-prompt" data-testid="popout-stack-prompt">Select each item below to learn more:</p>}
     <section
-      className={`l2-block l2-steps${measure ? ' l2-interaction-measure' : ''}`}
+      className={`l2-block l2-steps${items.length >= 4 ? ' l2-accordion--columns' : ''}${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`steps-${block.id}`}
       data-complete={allComplete}
     >
@@ -634,7 +648,7 @@ function Flashcards({
     <div className="l2-popout-stack-wrap">
       {items.length > 0 && !measure && <p className="l2-popout-stack-prompt" data-testid="popout-stack-prompt">Select each item below to learn more:</p>}
     <section
-      className={`l2-block l2-accordion l2-flashcards-accordion${measure ? ' l2-interaction-measure' : ''}`}
+      className={`l2-block l2-accordion l2-flashcards-accordion${items.length >= 4 ? ' l2-accordion--columns' : ''}${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`flashcards-${block.id}`}
       data-complete={allComplete}
     >
