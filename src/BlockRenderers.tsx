@@ -618,51 +618,35 @@ function Flashcards({
   measure?: boolean;
   popoutAudio?: PopoutAudioConfig;
 }) {
-  const [revealed, setRevealed] = useState<string[]>([]);
   const items = block.items ?? [];
   const { openId, setOpenId, selected, hasPopoutAudio, isCompleted, isReviewed, completeButton, openButton, allComplete } =
     usePopoutState(block.id, items, measure, onVisited, popoutAudio);
 
   return (
     <section
-      className={`l2-block l2-flashcards${block.groupedCards ? ' l2-flashcards--grouped' : ''}`}
+      className={`l2-block l2-accordion l2-flashcards-accordion${measure ? ' l2-interaction-measure' : ''}`}
       data-testid={`flashcards-${block.id}`}
       data-complete={allComplete}
     >
       {items.map((item: SourceBlock, index: number) => {
         const id = item.id ?? `${block.id}-${index}`;
-        const shown = revealed.includes(id);
-        const front = item.front?.description ?? item.description ?? item.title ?? '';
-        const back = item.back?.description ?? item.description ?? item.title ?? '';
-        const hasClip = Boolean((hasPopoutAudio && popoutAudio?.hasButtonClip(id)) || item.media?.audio);
-        const detailed = hasClip || plainText(back).length > 120 || /<(?:ul|ol|table)\b/i.test(back);
-        const cardClass = `l2-flashcard${item.wideCard ? ' l2-flashcard--wide' : ''}`;
-        const onClick = () => {
-          if (detailed) {
-            openButton(id);
-          } else {
-            setRevealed((cur) => (cur.includes(id) ? cur.filter((e) => e !== id) : [...cur, id]));
-            if (!isCompleted(id)) completeButton(id);
-          }
-        };
-        return measure ? (
-          <button className={cardClass} type="button" key={id} aria-pressed={shown} onClick={onClick} data-reviewed={isReviewed(id) ? "true" : undefined}
-            data-testid={`flashcard-${id}`}>
-            <div className="l2-flashcard-measure-face" dangerouslySetInnerHTML={html(front)} />
-            {!detailed && <div className="l2-flashcard-measure-face" dangerouslySetInnerHTML={html(back)} />}
-          </button>
-        ) : (
-          <button
-            className={cardClass}
-            type="button"
-            key={id}
-            aria-pressed={detailed ? undefined : shown}
-            aria-haspopup={detailed ? 'dialog' : undefined}
-            onClick={onClick}
-            data-reviewed={isReviewed(id) ? "true" : undefined}
-            data-testid={`flashcard-${id}`}
-            dangerouslySetInnerHTML={html(shown ? back : front)}
-          />
+        const front = item.front?.description ?? item.title ?? item.description ?? '';
+        const expanded = openId === id;
+        return (
+          <div className="l2-accordion-item" key={id}>
+            <button
+              type="button"
+              className="l2-accordion-trigger"
+              aria-haspopup="dialog"
+              aria-expanded={expanded}
+              onClick={() => openButton(id)}
+              data-reviewed={isReviewed(id) ? 'true' : undefined}
+              data-testid={`flashcard-${id}`}
+            >
+              <span dangerouslySetInnerHTML={html(front)} />
+              <span aria-hidden="true">{expanded ? <ChevronUp size={19} /> : <ChevronDown size={19} />}</span>
+            </button>
+          </div>
         );
       })}
       {!measure && selected && openId && (
