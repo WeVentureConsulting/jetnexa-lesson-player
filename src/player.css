@@ -544,6 +544,8 @@ a:focus-visible {
 /* ---------- ACCORDIONS, FLASHCARDS & POP-OUT MODALS ---------- */
 .l2-accordion {
   display: grid !important;
+  grid-auto-rows: 1fr !important;
+  align-items: stretch !important;
   gap: 6px !important;
 }
 
@@ -555,6 +557,10 @@ a:focus-visible {
 
 .l2-accordion-item {
   display: flex !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 44px !important;
   border: 1px solid var(--l2-border) !important;
   border-radius: 6px !important;
   background: var(--l2-bg-card) !important;
@@ -566,7 +572,9 @@ a:focus-visible {
 .da62-root .l2-accordion-trigger {
   display: flex !important;
   width: 100% !important;
-  min-height: 36px !important;
+  height: 100% !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 12px !important;
