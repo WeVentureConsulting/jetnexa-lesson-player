@@ -685,7 +685,7 @@ function SortingActivity({ block, onComplete, measure = false }: { block: Source
     const isCorrect = items.length > 0 && items.every((item: SourceBlock) => assignments[item.id] === String(item.pileId));
     setCorrect(isCorrect);
     setFeedback(formatKcFeedback(isCorrect ? 'All items are grouped correctly.' : 'Some items are in a different group. Review your selections and try again.', isCorrect));
-    if (isCorrect) items.forEach((item: SourceBlock) => onComplete(item.id));
+    if (isCorrect) { onComplete(block.id); items.forEach((item: SourceBlock) => onComplete(item.id)); }
   };
   return (
     <section className="l2-block l2-sort-activity" data-testid={`sorting-${block.id}`} data-complete={correct}>
