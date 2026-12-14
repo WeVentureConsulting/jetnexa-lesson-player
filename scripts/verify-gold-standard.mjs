@@ -30,27 +30,64 @@ const BANNED = [
   'Preparing audio',
   'useAdaptiveParts',
   'fitContentParts',
+  'packPages',
+  'pairSlidePages',
 ];
 
-function walk(dir) {
+const POPOUT_VARIANTS = new Set(['accordion', 'flashcard', 'flashcards', 'tabs', 'process', 'timeline']);
+
+function walk(dir, exts) {
   const out = [];
+  if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name.startsWith('.')) continue;
     const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(p));
-    else if (/\.(tsx?|jsx?|css|html)$/.test(entry.name)) out.push(p);
+    if (entry.isDirectory()) out.push(...walk(p, exts));
+    else if (exts.test(entry.name)) out.push(p);
   }
   return out;
 }
 
+const codeFiles = walk(targetDir, /\.(tsx?|jsx?|css|html)$/);
+const jsonFiles = walk(targetDir, /\.json$/);
 const failures = [];
-for (const file of walk(targetDir)) {
+let allCodeText = '';
+
+for (const file of codeFiles) {
   const content = fs.readFileSync(file, 'utf8');
+  allCodeText += '\n' + content;
+  const rel = path.relative(process.cwd(), file);
   for (const term of BANNED) {
-    // Allow regex definitions inside slides.ts sanitizer
     if (file.endsWith('slides.ts') && ['Complete the content above', 'Click each +', 'Click the arrow above'].includes(term)) continue;
     if (content.includes(term)) {
-      failures.push(`${path.relative(process.cwd(), file)}: contains banned pattern "${term}"`);
+      failures.push(`${rel}: contains banned pattern "${term}"`);
+    }
+  }
+  if (/(Accordion|Popout)\.tsx$/i.test(file) && /<DialogContent\b/.test(content)) {
+    failures.push(`${rel}: uses Radix <DialogContent> instead of locked <AccordionPopout>`);
+  }
+}
+
+const hasPopoutMap = /POPOUT_ITEM_AUDIO_BY_ID|popoutNarration/i.test(allCodeText);
+if (hasPopoutMap) {
+  for (const jf of jsonFiles) {
+    let data;
+    try { data = JSON.parse(fs.readFileSync(jf, 'utf8')); } catch { continue; }
+    const blocks = [];
+    const collect = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach(collect); return; }
+      if (node.type === 'interactive' && (POPOUT_VARIANTS.has(String(node.variant || '').toLowerCase()) || POPOUT_VARIANTS.has(String(node.family || '').toLowerCase()))) {
+        blocks.push(node);
+      }
+      Object.values(node).forEach(collect);
+    };
+    collect(data);
+    for (const b of blocks) {
+      const missing = (b.items || []).filter((it) => it?.id && !allCodeText.includes(it.id));
+      if (missing.length) {
+        failures.push(`${path.relative(process.cwd(), jf)}: interactive ${b.family || b.variant} block ${b.id} has ${missing.length}/${(b.items || []).length} unmapped pop-out item(s) (${missing.map((m) => m.id).slice(0, 3).join(', ')})`);
+      }
     }
   }
 }
@@ -60,4 +97,4 @@ if (failures.length) {
   for (const f of failures) console.error(' - ' + f);
   process.exit(1);
 }
-console.log(`GOLD STANDARD GATE PASSED (${walk(targetDir).length} files scanned, 0 violations)`);
+console.log(`GOLD STANDARD GATE PASSED (${codeFiles.length} code files + ${jsonFiles.length} JSON files scanned, 0 violations)`);
