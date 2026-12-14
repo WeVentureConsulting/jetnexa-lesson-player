@@ -1,0 +1,220 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { RiseBlock, type AssetMap, type SourceBlock } from './BlockRenderers';
+import GoldAudioBar from './GoldAudioBar';
+
+export interface GoldPagedSlide {
+  blocks: SourceBlock[];
+  boundary?: SourceBlock;
+  lessonNumber?: number;
+  lessonTitle?: string;
+}
+
+export interface GoldPagedLessonProps {
+  slides: GoldPagedSlide[];
+  completed: ReadonlySet<string>;
+  markVisited: (id: string) => void;
+  assetUrls?: AssetMap;
+  mediaUrls?: AssetMap;
+  audioDurations?: Record<string, number>;
+  headerLogoUrl?: string;
+  initialSlideIndex?: number;
+  onSlideChange?: (index: number) => void;
+  onExit: () => void;
+  onFinish: () => void;
+}
+
+function isAudioBlock(block: SourceBlock): boolean {
+  return block.type === 'multimedia' && block.variant === 'audio';
+}
+
+function isKnowledgeCheckBlock(block: SourceBlock): boolean {
+  return block.type === 'knowledgeCheck' || block.family === 'knowledgeCheck';
+}
+
+function isKcBannerImage(block: SourceBlock): boolean {
+  if (block.type !== 'image') return false;
+  const raw = JSON.stringify(block).toLowerCase();
+  return raw.includes('knowledge_check') || raw.includes('knowledge-check') || raw.includes('knowledge check');
+}
+
+function requiredBlockIds(blocks: SourceBlock[]): string[] {
+  const ids: string[] = [];
+  for (const block of blocks) {
+    if (isKnowledgeCheckBlock(block)) {
+      ids.push(block.id);
+      continue;
+    }
+    if (block.type === 'interactive') {
+      const variant = block.variant || block.family || '';
+      if (['accordion', 'tabs', 'process', 'timeline', 'flashcard', 'flashcards', 'sorting', 'matching'].includes(variant)) {
+        if (['sorting', 'matching'].includes(variant)) {
+          ids.push(block.id);
+        } else {
+          for (const item of block.items || []) {
+            if (item?.id) ids.push(item.id);
+          }
+        }
+      }
+    }
+  }
+  return ids;
+}
+
+function resolveAudioUrl(block: SourceBlock, assets: AssetMap): string | undefined {
+  const item = block.items?.[0];
+  const audio = item?.media?.audio;
+  if (!audio) return undefined;
+  const candidates = [audio.url, audio.key, audio.crushedKey, audio.originalUrl].filter(Boolean) as string[];
+  for (const key of candidates) {
+    if (assets[key]) return assets[key];
+    if (/^(https?:\/\/|\/|data:|blob:)/.test(key)) return key;
+  }
+  return undefined;
+}
+
+export default function GoldPagedLesson({
+  slides,
+  completed,
+  markVisited,
+  assetUrls,
+  mediaUrls,
+  audioDurations,
+  headerLogoUrl,
+  initialSlideIndex = 0,
+  onSlideChange,
+  onExit,
+  onFinish,
+}: GoldPagedLessonProps) {
+  const assets = assetUrls || mediaUrls || {};
+  const [slideIndex, setSlideIndex] = useState(() =>
+    Math.min(Math.max(0, initialSlideIndex), Math.max(0, slides.length - 1)),
+  );
+  const [popoutOpen, setPopoutOpen] = useState(false);
+  const bodyRef = useRef<HTMLElement | null>(null);
+
+  const normalizedSlides = useMemo(() => {
+    const lessonOrder: string[] = [];
+    const perLessonCounts = new Map<string, number>();
+    const rawKeys = slides.map((s, idx) => (s.lessonNumber ?? 1) + '::' + (s.lessonTitle ?? '') || 'lesson-' + idx);
+    for (const k of rawKeys) {
+      if (!perLessonCounts.has(k)) {
+        lessonOrder.push(k);
+        perLessonCounts.set(k, 0);
+      }
+      perLessonCounts.set(k, (perLessonCounts.get(k) || 0) + 1);
+    }
+    const seenPerLesson = new Map<string, number>();
+    return slides.map((slide, idx) => {
+      const k = rawKeys[idx];
+      const seqLessonNumber = lessonOrder.indexOf(k) + 1;
+      const slideInLesson = (seenPerLesson.get(k) || 0) + 1;
+      seenPerLesson.set(k, slideInLesson);
+      return {
+        ...slide,
+        seqLessonNumber,
+        slideInLesson,
+        totalInLesson: perLessonCounts.get(k) || 1,
+      };
+    });
+  }, [slides]);
+
+  const safeIndex = Math.min(Math.max(0, slideIndex), Math.max(0, normalizedSlides.length - 1));
+  const activeSlide = normalizedSlides[safeIndex];
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setPopoutOpen(false);
+    onSlideChange?.(safeIndex);
+  }, [safeIndex, onSlideChange]);
+
+  if (!activeSlide) return null;
+
+  const isKcSlide = activeSlide.blocks.some(isKnowledgeCheckBlock);
+  const audioBlock = isKcSlide ? undefined : activeSlide.blocks.find(isAudioBlock);
+  const audioSrc = audioBlock ? resolveAudioUrl(audioBlock, assets) : undefined;
+  const audioGateId = audioBlock && audioSrc ? 'vo:' + audioBlock.id : null;
+
+  const contentBlocks = activeSlide.blocks.filter((b) => !isAudioBlock(b) && !isKcBannerImage(b));
+
+  const reqIds = requiredBlockIds(contentBlocks);
+  const audioReady = !audioGateId || completed.has(audioGateId);
+  const interactionsReady = reqIds.every((id) => completed.has(id));
+  const canContinue = audioReady && interactionsReady;
+
+  const lessonStr = String(activeSlide.seqLessonNumber).padStart(2, '0');
+  const slideStr = String(activeSlide.slideInLesson).padStart(2, '0');
+  const totalStr = String(activeSlide.totalInLesson).padStart(2, '0');
+
+  const handleBack = () => {
+    if (safeIndex > 0) setSlideIndex(safeIndex - 1);
+    else onExit();
+  };
+
+  const handleContinue = () => {
+    if (!canContinue) return;
+    if (safeIndex + 1 < normalizedSlides.length) setSlideIndex(safeIndex + 1);
+    else onFinish();
+  };
+
+  return (
+    <>
+      <div className="l2-content-header">
+        <header className="pt-brand-header">
+          {headerLogoUrl ? (
+            <img className="pt-brand-logo" src={headerLogoUrl} alt="jetNEXA" />
+          ) : (
+            <span className="pt-brand-logo" style={{ fontWeight: 700, fontSize: 15, display: 'inline-flex', alignItems: 'center' }}>jetNEXA</span>
+          )}
+          <div className="pt-brand-heading">
+            <h1 className="pt-brand-title" data-testid="lesson-title">
+              {activeSlide.lessonTitle || ('Lesson ' + lessonStr)}
+            </h1>
+          </div>
+        </header>
+      </div>
+
+      <article ref={bodyRef} className="l2-body" data-testid={'gold-slide-' + (safeIndex + 1)}>
+        {audioBlock && audioSrc ? (
+          <GoldAudioBar
+            key={audioGateId!}
+            source={audioSrc}
+            blockId={audioGateId!}
+            voUnlocked={completed.has(audioGateId!)}
+            autoPlay
+            autoStartDelayMs={1000}
+            pausedByPopout={popoutOpen}
+            testId="gold-slide-audio"
+            onVoComplete={() => markVisited(audioGateId!)}
+          />
+        ) : null}
+
+        <div className="l2-content">
+          {contentBlocks.map((block) => (
+            <RiseBlock
+              key={block.id}
+              block={block}
+              markVisited={markVisited}
+              assetUrls={assets}
+              mediaUrls={assets}
+              audioDurations={audioDurations}
+              renderGallery
+              compactNotes
+            />
+          ))}
+        </div>
+      </article>
+
+      <footer className="pt-lesson-footer l2-footer">
+        <div className="pt-footer-actions">
+          <button type="button" className="pt-button pt-button--secondary pt-button--compact" onClick={handleBack} data-testid="player-back">Back</button>
+          <button type="button" className="pt-button pt-button--compact" disabled={!canContinue} onClick={handleContinue} data-testid="player-continue">Continue</button>
+        </div>
+        <span className="pt-footer-meta" data-testid="player-slide-metadata">
+          LESSON {lessonStr} / SLIDE {slideStr}/{totalStr}
+        </span>
+      </footer>
+    </>
+  );
+}
