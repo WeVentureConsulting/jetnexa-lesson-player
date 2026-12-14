@@ -178,7 +178,7 @@ export default function GoldPagedLesson({
   const builtInPopoutAudio: PopoutAudioConfig | undefined = popoutAudioMap?.itemById ? {
     hasButtonClip: (id: string) => Boolean(popoutAudioMap.itemById?.[id]),
     isButtonCompleted: (id: string) => completed.has(id),
-    completedIds: completed,
+    completedIds: new Set(completed),
     onPopoutOpenChange: setPopoutOpen,
     renderAudio: ({ id, completed: done, onComplete }) => (
       <GoldAudioBar
