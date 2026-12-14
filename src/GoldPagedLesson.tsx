@@ -43,8 +43,19 @@ function isKnowledgeCheckBlock(block: SourceBlock): boolean {
 
 function isKcBannerImage(block: SourceBlock): boolean {
   if (block.type !== 'image') return false;
-  const raw = JSON.stringify(block).toLowerCase();
-  return raw.includes('knowledge_check') || raw.includes('knowledge-check') || raw.includes('knowledge check');
+  let raw = JSON.stringify(block).toLowerCase();
+  try { raw = decodeURIComponent(decodeURIComponent(raw)); } catch {}
+  return (
+    raw.includes('knowledge_check') ||
+    raw.includes('knowledge-check') ||
+    raw.includes('knowledge check') ||
+    raw.includes('kc_banner') ||
+    raw.includes('kc-banner') ||
+    raw.includes('welcome banner') ||
+    raw.includes('welcome_banner') ||
+    raw.includes('welcome-banner') ||
+    (raw.includes('jetnexa') && raw.includes('banner'))
+  );
 }
 
 function requiredBlockIds(blocks: SourceBlock[]): string[] {
@@ -112,7 +123,15 @@ export default function GoldPagedLesson({
     //    and drop empty slides inside the player itself so local slide builders can never drift.
     const isolated: GoldPagedSlide[] = [];
     for (const slide of slides) {
-      const cleanBlocks = (slide.blocks || []).filter((b) => !isKcBannerImage(b));
+      const slideHasKc = (slide.blocks || []).some(isKnowledgeCheckBlock);
+      const cleanBlocks = (slide.blocks || []).filter((b, idx, arr) => {
+        if (isKcBannerImage(b)) return false;
+        if (slideHasKc && b.type === 'image' && b.variant === 'full') {
+          const nextNonAudio = arr.slice(idx + 1).find((n) => !isAudioBlock(n));
+          if (nextNonAudio && isKnowledgeCheckBlock(nextNonAudio)) return false;
+        }
+        return true;
+      });
       let buffer: SourceBlock[] = [];
       for (const block of cleanBlocks) {
         if (isKnowledgeCheckBlock(block)) {
