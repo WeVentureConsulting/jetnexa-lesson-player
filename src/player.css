@@ -1397,3 +1397,52 @@ a:focus-visible {
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
+
+/* ── Locked Pop-Out Modal & Dedicated Per-Button Audio Bar (v2.2.4) ────────── */
+.m04-detail-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: hsl(30 22% 98%);
+  border: 1px solid #6ab9b1;
+  border-radius: 10px;
+  padding: 20px 22px;
+  color: hsl(9 19% 12%);
+  font-family: var(--app-font-sans);
+  overflow: hidden;
+}
+.m04-detail-title {
+  margin: 0;
+  padding-right: 28px;
+  font-family: var(--app-font-sans);
+  font-size: clamp(17px, 1.9vw, 20px);
+  font-weight: 700;
+  line-height: 1.25;
+  color: hsl(174 55% 24%);
+  flex-shrink: 0;
+}
+.m04-detail-audio {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.m04-detail-copy {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: hsl(16 14% 25%);
+  padding-right: 6px;
+}
+.m04-detail-copy p { margin: 0 0 10px; }
+.m04-detail-copy p:last-child { margin-bottom: 0; }
+.m04-detail-copy ul, .m04-detail-copy ol { margin: 8px 0; padding-left: 22px; }
+.m04-detail-copy li { margin-bottom: 5px; }
+.m04-detail-copy li::marker { color: #297a72; }
