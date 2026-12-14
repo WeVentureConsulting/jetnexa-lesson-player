@@ -179,13 +179,16 @@ export default function GoldPagedLesson({
   const safeIndex = Math.min(Math.max(0, slideIndex), Math.max(0, normalizedSlides.length - 1));
   const activeSlide = normalizedSlides[safeIndex];
 
+  const onSlideChangeRef = useRef(onSlideChange);
+  onSlideChangeRef.current = onSlideChange;
+
   useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
     setPopoutOpen(false);
-    onSlideChange?.(safeIndex);
-  }, [safeIndex, onSlideChange]);
+    onSlideChangeRef.current?.(safeIndex);
+  }, [safeIndex]);
 
   if (!activeSlide) return null;
 
