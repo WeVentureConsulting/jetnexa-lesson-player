@@ -77,6 +77,8 @@ function resolveAudioUrl(block: SourceBlock, assets: AssetMap): string | undefin
   const candidates = [audio.url, audio.key, audio.crushedKey, audio.originalUrl].filter(Boolean) as string[];
   for (const key of candidates) {
     if (assets[key]) return assets[key];
+    const bare = key.split('/').pop();
+    if (bare && assets[bare]) return assets[bare];
     if (/^(https?:\/\/|\/|data:|blob:)/.test(key)) return key;
   }
   return undefined;
@@ -201,7 +203,11 @@ export default function GoldPagedLesson({
   const reqIds = requiredBlockIds(contentBlocks);
   const audioReady = !audioGateId || completed.has(audioGateId);
   const interactionsReady = reqIds.every((id) => completed.has(id));
-  const canContinue = audioReady && interactionsReady;
+  const closingEntry = popoutAudioMap?.closingByKey?.[rawAudioName] || popoutAudioMap?.closingByKey?.[rawAudioKey];
+  const closingGateId = closingEntry ? 'vo:closing:' + closingEntry.id : null;
+  const closingReady = !closingGateId || completed.has(closingGateId);
+  const showClosingAudio = Boolean(closingEntry && audioReady && interactionsReady && !popoutOpen);
+  const canContinue = audioReady && interactionsReady && closingReady;
 
   const lessonStr = String(activeSlide.seqLessonNumber).padStart(2, '0');
   const slideStr = String(activeSlide.slideInLesson).padStart(2, '0');
@@ -236,7 +242,19 @@ export default function GoldPagedLesson({
       </div>
 
       <article ref={bodyRef} className="l2-body" data-testid={'gold-slide-' + (safeIndex + 1)}>
-        {audioBlock && audioSrc ? (
+        {showClosingAudio && closingEntry ? (
+          <GoldAudioBar
+            key={closingGateId!}
+            source={closingEntry.url}
+            blockId={closingGateId!}
+            voUnlocked={completed.has(closingGateId!)}
+            autoPlay
+            autoStartDelayMs={300}
+            pausedByPopout={popoutOpen}
+            testId="gold-slide-closing-audio"
+            onVoComplete={() => markVisited(closingGateId!)}
+          />
+        ) : audioBlock && audioSrc ? (
           <GoldAudioBar
             key={audioGateId!}
             source={audioSrc}
