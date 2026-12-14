@@ -1384,6 +1384,12 @@ a:focus-visible {
 .l2-feedback--correct {
   color: hsl(174 47% 25%) !important;
 }
+.l2-feedback p {
+  margin: 0 !important;
+}
+.l2-feedback p + p {
+  margin-top: 6px !important;
+}
 .l2-feedback--incorrect {
   color: hsl(9 19% 10%) !important;
 }

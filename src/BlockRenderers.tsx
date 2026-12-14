@@ -124,18 +124,39 @@ export function formatKcFeedback(raw: string, isCorrect: boolean): string {
   const prefix = isCorrect ? 'Correct.' : 'Incorrect.';
   let cleaned = (raw || '').trim();
   if (!cleaned) return prefix;
-  // Strip redundant lead-in phrases like "This is correct.", "This is incorrect.", "That is correct.", "Correct.", "Incorrect."
-  const leadRe = /^(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.,!:\-—–]?\s*/i;
-  if (/^<p\b[^>]*>/i.test(cleaned)) {
-    cleaned = cleaned.replace(/^(<p\b[^>]*>\s*)(?:(?:this|that)(?:\s+is|'s)\s+)?(?:correct|incorrect)\s*[.,!:\-—–]?\s*/i, '$1');
-    const innerPlain = cleaned.replace(/<[^>]+>/g, '').trim();
-    if (!innerPlain) return prefix;
-    const capitalized = cleaned.replace(/^(<p\b[^>]*>)/i, '').trim();
-    const openTag = cleaned.match(/^<p\b[^>]*>/i)?.[0] ?? '<p>';
-    return `${openTag}${prefix} ${capitalizeFirstAlpha(capitalized)}`;
+
+  // Unwrap Rise 360 outer <div ...>...</div> wrappers so feedback never drops onto a new block below Correct./Incorrect.
+  while (/^<div\b[^>]*>[\s\S]*<\/div>$/i.test(cleaned)) {
+    const inner = cleaned.replace(/^<div\b[^>]*>/i, '').replace(/<\/div>$/i, '').trim();
+    if (/<\/div>[\s\S]*<div\b/i.test(inner)) break;
+    cleaned = inner;
   }
-  cleaned = cleaned.replace(leadRe, '').trim();
-  return cleaned ? `${prefix} ${capitalizeFirstAlpha(cleaned)}` : prefix;
+
+  // Strip leading empty paragraphs or line breaks
+  cleaned = cleaned.replace(/^(?:<p\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>\s*|<br\s*\/?>\s*)+/gi, '').trim();
+  if (!cleaned.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, '').trim()) return prefix;
+
+  const leadPhrase = '(?:(?:this|that)(?:\\s+is|\'s)\\s+)?(?:correct|incorrect)\\s*[.,!:\\-—–]?\\s*';
+  const wrappedLeadRe = new RegExp(`^(<p\\b[^>]*>\\s*)<(strong|b|span)\\b[^>]*>\\s*${leadPhrase}<\\/\\2>\\s*(?:<br\\s*\\/?>\\s*)*`, 'i');
+  const plainLeadInPRe = new RegExp(`^(<p\\b[^>]*>\\s*)${leadPhrase}(?:<br\\s*\\/?>\\s*)*`, 'i');
+  const leadRe = new RegExp(`^${leadPhrase}`, 'i');
+
+  if (/^<p\b[^>]*>/i.test(cleaned)) {
+    cleaned = cleaned.replace(wrappedLeadRe, '$1').replace(plainLeadInPRe, '$1');
+    // If stripping left the first <p> empty (e.g. <p>Incorrect.</p><p>Actual feedback</p>), drop that empty first <p>
+    cleaned = cleaned.replace(/^(?:<p\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)+/gi, '').trim();
+    if (!cleaned.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, '').trim()) return prefix;
+
+    if (/^<p\b[^>]*>/i.test(cleaned)) {
+      const openTag = cleaned.match(/^<p\b[^>]*>/i)?.[0] ?? '<p>';
+      const rest = cleaned.replace(/^<p\b[^>]*>/i, '').trim();
+      return `${openTag}${prefix} ${capitalizeFirstAlpha(rest)}`;
+    }
+  }
+
+  cleaned = cleaned.replace(leadRe, '').replace(/^(?:<br\s*\/?>\s*)+/gi, '').trim();
+  if (!cleaned.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, '').trim()) return prefix;
+  return `${prefix} ${capitalizeFirstAlpha(cleaned)}`;
 }
 
 function stripChoiceLetterPrefix(raw: string): string {
