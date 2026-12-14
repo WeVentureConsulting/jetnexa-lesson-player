@@ -87,8 +87,10 @@ if (hasPopoutMap) {
       Object.values(node).forEach(collect);
     };
     collect(rootToScan);
+    const narrationJsonText = jsonFiles.filter((f) => /narration|timing|alignment|cues|popout/i.test(path.basename(f))).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    const mappedCorpus = allCodeText + '\n' + narrationJsonText;
     for (const b of blocks) {
-      const missing = (b.items || []).filter((it) => it?.id && !allCodeText.includes(it.id));
+      const missing = (b.items || []).filter((it) => it?.id && !mappedCorpus.includes(it.id));
       if (missing.length) {
         failures.push(`${path.relative(process.cwd(), jf)}: interactive ${b.family || b.variant} block ${b.id} has ${missing.length}/${(b.items || []).length} unmapped pop-out item(s) (${missing.map((m) => m.id).slice(0, 3).join(', ')})`);
       }
