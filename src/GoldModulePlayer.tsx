@@ -75,20 +75,25 @@ export default function GoldModulePlayer({
   };
 
   return (
-    <main className="l2-root" data-testid="gold-module-player">
+    <main className="l2-preview" data-testid="gold-module-player">
       <div className="l2-preview-label" data-testid="module-title-pill">{title}</div>
-      <div className="l2-shell">
+      <div className={`l2-shell${phase === 'slides' ? ' l2-shell--lesson' : ''}`}>
         {phase === 'cover' ? (
-          <section className="pt-slide-cover" data-testid="cover-slide">
-            <img className="pt-cover-logo" src={coverLogoUrl} alt="jetNEXA" />
-            <div className="pt-cover-content">
-              <p className="pt-cover-kicker">{kicker}</p>
-              <h1 className="pt-cover-title">{title}</h1>
-              <button type="button" className="pt-button" onClick={() => setPhase('slides')} data-testid="player-start">
-                {startLabel}
-              </button>
-            </div>
-          </section>
+          <div className="l2-cover-frame" data-testid="cover-slide">
+            <section className="pt-slide-cover">
+              <img className="pt-slide-cover-logo" src={coverLogoUrl} alt="jetNEXA" />
+              <span className="pt-slide-cover-kicker">{kicker}</span>
+              <h2>{title}</h2>
+            </section>
+            <button
+              type="button"
+              className="pt-button pt-screen-start"
+              onClick={() => setPhase('slides')}
+              data-testid="player-start"
+            >
+              {startLabel}
+            </button>
+          </div>
         ) : phase === 'complete' ? (
           <CompletionSlide
             kicker={kicker}
