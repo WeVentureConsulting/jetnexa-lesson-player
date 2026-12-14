@@ -73,7 +73,7 @@ if (hasPopoutMap) {
   for (const jf of jsonFiles) {
     const base = path.basename(jf);
     if (/-source\.json$/i.test(base) || !allCodeText.includes(base)) continue;
-    if (jf.includes('lesson-02/') && !allCodeText.includes('lesson-02/lesson-02.json')) continue;
+    if (/(?:^|\/)da42\/(?:lesson-02|module-01)\//.test(jf) && jsonFiles.some((f) => /da42\/module-0[2-9]\//.test(f))) continue;
     let data;
     try { data = JSON.parse(fs.readFileSync(jf, 'utf8')); } catch { continue; }
     const rootToScan = Array.isArray(data?.lessons) ? data.lessons : Array.isArray(data?.items) ? data.items : data;
