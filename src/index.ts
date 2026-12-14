@@ -10,3 +10,5 @@ export { useAudioExcerpt } from './useAudioExcerpt';
 export type { AudioRange, AudioExcerpt, AudioSource } from './useAudioExcerpt';
 
 export { cleanPresentationHtml, sanitizePresentationHtml, sanitizePresentationText, shouldShowCompletionHint, RiseImage, RiseAssetProvider, LockedTopAudioBar } from './BlockRenderers';
+export { default as GoldPagedLesson } from './GoldPagedLesson';
+export type { GoldPagedLessonProps, GoldPagedSlide } from './GoldPagedLesson';
