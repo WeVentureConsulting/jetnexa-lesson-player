@@ -795,7 +795,8 @@ function MultipleChoiceCheck({
     setCorrect(isCorrect);
     const fallbackFeedback = isCorrect ? question.feedbackCorrect : question.feedbackIncorrect;
     const sourceFeedback = question.feedback ?? fallbackFeedback ?? answer.feedback ?? '';
-    setFeedback(formatKcFeedback(useSourceFeedbackMode ? sourceFeedback : answer.feedback ?? sourceFeedback, isCorrect));
+    const preferQuestionFeedback = useSourceFeedbackMode || String(question.feedbackType || '').toUpperCase() === 'ANY';
+    setFeedback(formatKcFeedback(preferQuestionFeedback ? sourceFeedback : (answer.feedback ?? sourceFeedback), isCorrect));
     if (isCorrect) onComplete?.(block.id);
   };
   const retry = () => { setSelected(''); setFeedback(''); setCorrect(false); };
