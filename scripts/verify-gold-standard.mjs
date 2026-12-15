@@ -68,8 +68,8 @@ for (const file of codeFiles) {
   }
 }
 
-const hasPopoutMap = /POPOUT_ITEM_AUDIO_BY_ID|popoutNarration/i.test(allCodeText);
-if (hasPopoutMap) {
+const hasPopoutMap = /POPOUT_ITEM_AUDIO_BY_ID|popoutNarration|popoutAudioMap/i.test(allCodeText);
+if (true) {
   for (const jf of jsonFiles) {
     const base = path.basename(jf);
     if (/-source\.json$/i.test(base) || !allCodeText.includes(base)) continue;
