@@ -298,6 +298,20 @@ function ImageBlock({ block, assets }: { block: SourceBlock; assets: AssetMap })
         <img className="l2-image" src={src} width={image?.dimensions?.originalWidth ?? 1680} height={image?.dimensions?.originalHeight ?? 420} alt={caption} onError={imageError} loading="lazy" />
       </button>
       {item?.caption && <figcaption className="l2-image-gallery-caption" dangerouslySetInnerHTML={html(item.caption)} />}
+      {(() => {
+        const rawHeading = typeof item?.heading === 'string' ? item.heading : '';
+        const headingClean = plainText(rawHeading).trim();
+        const showHeading = headingClean.length > 0 && headingClean !== 'Heading';
+        const rawParagraph = typeof item?.paragraph === 'string' ? item.paragraph : '';
+        const showParagraph = plainText(rawParagraph).trim().length > 0;
+        if (!showHeading && !showParagraph) return null;
+        return (
+          <div className="l2-text l2-image-aside-text">
+            {showHeading && <div className="l2-text-heading" dangerouslySetInnerHTML={html(rawHeading)} />}
+            {showParagraph && <div dangerouslySetInnerHTML={html(rawParagraph)} />}
+          </div>
+        );
+      })()}
       {failed && <p className="l2-media-error" role="alert">Image unavailable.</p>}
       {zoomed &&
         createPortal(
