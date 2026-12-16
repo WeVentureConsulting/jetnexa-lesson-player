@@ -108,17 +108,17 @@ a:focus-visible {
 .l2-electrical-module .l2-shell--lesson {
   display: flex !important;
   flex-direction: column !important;
-  flex: 0 1 auto !important;
-  width: min(1100px, 100%, calc((100dvh - 48px) * 16 / 9)) !important;
-  aspect-ratio: 16 / 9 !important;
-  max-height: calc(100dvh - 48px) !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  aspect-ratio: auto !important;
+  max-height: calc(100dvh - 34px) !important;
   min-height: 0 !important;
   overflow: hidden !important;
-  margin: 0 auto !important;
-  border-radius: 6px !important;
-  border: 1px solid hsl(25 16% 86%);
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: 0 !important;
   background: var(--l2-bg-body);
-  box-shadow: 0 1px 4px hsl(20 20% 10% / 0.06);
+  box-shadow: none !important;
 }
 
 .l2-cover-frame,
@@ -1279,9 +1279,12 @@ a:focus-visible {
 .da62-root .l2-shell--lesson,
 .l2-electrical-module .l2-shell,
 .l2-electrical-module .l2-shell--lesson {
-  width: min(1100px, 100%, calc((100dvh - 34px) * 16 / 9)) !important;
+  width: 100% !important;
   height: calc(100dvh - 34px) !important;
   max-height: calc(100dvh - 34px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 /* Keep hidden pagination measurer completely out of .l2-body scroll height so short slides never get a fake scrollbar */
