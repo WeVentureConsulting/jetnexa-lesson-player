@@ -81,6 +81,10 @@ function requiredBlockIds(blocks: SourceBlock[]): string[] {
   return ids;
 }
 
+function safeDecode(s: string): string {
+  try { return decodeURIComponent(s); } catch { return s; }
+}
+
 function resolveAudioUrl(block: SourceBlock, assets: AssetMap): string | undefined {
   const item = block.items?.[0];
   const audio = item?.media?.audio;
@@ -88,8 +92,12 @@ function resolveAudioUrl(block: SourceBlock, assets: AssetMap): string | undefin
   const candidates = [audio.url, audio.key, audio.crushedKey, audio.originalUrl].filter(Boolean) as string[];
   for (const key of candidates) {
     if (assets[key]) return assets[key];
+    const decoded = safeDecode(key);
+    if (assets[decoded]) return assets[decoded];
     const bare = key.split('/').pop();
     if (bare && assets[bare]) return assets[bare];
+    const decodedBare = bare ? safeDecode(bare) : '';
+    if (decodedBare && assets[decodedBare]) return assets[decodedBare];
     if (/^(https?:\/\/|\/|data:|blob:)/.test(key)) return key;
   }
   return undefined;
@@ -195,7 +203,7 @@ export default function GoldPagedLesson({
   const isKcSlide = activeSlide.blocks.some(isKnowledgeCheckBlock);
   const audioBlock = isKcSlide ? undefined : activeSlide.blocks.find(isAudioBlock);
   const rawAudioKey = audioBlock?.items?.[0]?.media?.audio?.key || audioBlock?.items?.[0]?.media?.audio?.url || '';
-  const rawAudioName = rawAudioKey.split('/').pop() || rawAudioKey;
+  const rawAudioName = safeDecode(rawAudioKey.split('/').pop() || rawAudioKey);
   const mappedOpening = popoutAudioMap?.openingByKey?.[rawAudioName] || popoutAudioMap?.openingByKey?.[rawAudioKey];
   const rawAudioSrc = mappedOpening || (audioBlock ? resolveAudioUrl(audioBlock, assets) : undefined);
   const audioSrc = audioBlock && getSlideAudioUrl ? getSlideAudioUrl(activeSlide, audioBlock, rawAudioSrc) : rawAudioSrc;
