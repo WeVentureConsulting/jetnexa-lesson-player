@@ -455,7 +455,6 @@ function usePopoutState(
 ) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
-  const [clicked, setClicked] = useState<string[]>([]);
   const hasPopoutAudio = Boolean(popoutAudio && !measure);
   const onPopoutOpenChangeRef = useRef(popoutAudio?.onPopoutOpenChange);
   onPopoutOpenChangeRef.current = popoutAudio?.onPopoutOpenChange;
@@ -480,10 +479,10 @@ function usePopoutState(
     return () => { onPopoutOpenChangeRef.current?.(false); };
   }, [hasPopoutAudio]);
 
-  const isReviewed = (id: string) => clicked.includes(id) || isCompleted(id);
+  // A pop-out with its own clip is only checked once that clip has finished playing.
+  const isReviewed = (id: string) => isCompleted(id);
 
   const openButton = (id: string) => {
-    setClicked((cur) => (cur.includes(id) ? cur : [...cur, id]));
     setOpenId(id);
     const hasClip = Boolean(hasPopoutAudio && popoutAudio?.hasButtonClip(id));
     if (!hasClip && !visited.includes(id)) {
