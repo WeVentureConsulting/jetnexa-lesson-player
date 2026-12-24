@@ -103,6 +103,8 @@ export default function GoldAudioBar({
     const el = ref.current;
     if (!el || measure) return;
     if (pausedByPopout) {
+      // Narration that has not started yet keeps its pending auto-start after the pop-out closes.
+      if (el.played.length === 0) return;
       const playing = !el.paused && !el.ended;
       wasPlayingBeforePopoutRef.current = playing;
       savedTimeRef.current = el.currentTime;
