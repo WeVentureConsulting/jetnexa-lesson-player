@@ -72,7 +72,8 @@ function requiredBlockIds(blocks: SourceBlock[]): string[] {
           ids.push(block.id);
         } else {
           for (const item of block.items || []) {
-            if (item?.id) ids.push(item.id);
+            // Process and timeline activities never render hidden steps, so they cannot be required.
+            if (item?.id && !(item.isHidden && (variant === 'process' || variant === 'timeline'))) ids.push(item.id);
           }
         }
       }
