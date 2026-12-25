@@ -121,9 +121,9 @@ export default function GoldPagedLesson({
   onFinish,
 }: GoldPagedLessonProps) {
   const assets = assetUrls || mediaUrls || {};
-  const [slideIndex, setSlideIndex] = useState(() =>
-    Math.min(Math.max(0, initialSlideIndex), Math.max(0, slides.length - 1)),
-  );
+  // Saved positions count slides after knowledge checks are split out, so only
+  // clamp against that final list (safeIndex below), never the incoming one.
+  const [slideIndex, setSlideIndex] = useState(() => Math.max(0, initialSlideIndex));
   const [popoutOpen, setPopoutOpen] = useState(false);
   const bodyRef = useRef<HTMLElement | null>(null);
 
